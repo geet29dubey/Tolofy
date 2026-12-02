@@ -2,7 +2,8 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { AppText, Button, Card, Checkbox, Chip, LanguageToggle, Screen } from '@/components/ui';
+import { AppText, Button, Card, Checkbox, Chip, ChoiceRow, LanguageToggle, Screen } from '@/components/ui';
+import { syncNotificationPrefs } from '@/features/notifications/push';
 import { saveConsents } from '@/api/onboarding';
 import { getSupabase } from '@/api/supabase';
 import { getAuthService } from '@/features/auth/authService';
@@ -20,7 +21,7 @@ const modeKey = { system: 'settings.themeSystem', light: 'settings.themeLight', 
 export default function SettingsScreen() {
   const { t } = useTranslation();
   const p = useTheme();
-  const { themeMode, setThemeMode, quietHours, setQuietHours } = useSettingsStore();
+  const { themeMode, setThemeMode, quietHours, setQuietHours, pushEnabled, setPushEnabled } = useSettingsStore();
   const { consents, setConsents, signOut } = useSessionStore();
   const qc = useQueryClient();
 
@@ -89,8 +90,22 @@ export default function SettingsScreen() {
         <AppText variant="title">{t('settings.consents')}</AppText>
         <Checkbox label={t('privacy.whatsapp')} checked={consents.whatsappUpdates} onChange={(v) => updateConsent({ whatsappUpdates: v })} />
         <Checkbox label={t('privacy.marketing')} checked={consents.marketing} onChange={(v) => updateConsent({ marketing: v })} />
-        <Checkbox label={t('settings.quietHours')} checked={quietHours.enabled} onChange={(v) => setQuietHours({ ...quietHours, enabled: v })} />
+        <Checkbox testID="push-enabled" label={t('notifications.push')} checked={pushEnabled} onChange={(v) => { setPushEnabled(v); void syncNotificationPrefs().catch(() => undefined); }} />
+        <Checkbox label={t('settings.quietHours')} checked={quietHours.enabled} onChange={(v) => { setQuietHours({ ...quietHours, enabled: v }); void syncNotificationPrefs().catch(() => undefined); }} />
+        {quietHours.enabled ? (
+          <>
+            <AppText variant="secondary">{t('notifications.quietFrom')}</AppText>
+            <ChoiceRow options={['20', '21', '22', '23'] as const} value={String(quietHours.startHour) as '21'} label={(h) => `${h}:00`}
+              onChange={(h) => { setQuietHours({ ...quietHours, startHour: Number(h) }); void syncNotificationPrefs().catch(() => undefined); }} />
+            <AppText variant="secondary">{t('notifications.quietTo')}</AppText>
+            <ChoiceRow options={['6', '7', '8', '9'] as const} value={String(quietHours.endHour) as '8'} label={(h) => `${h}:00`}
+              onChange={(h) => { setQuietHours({ ...quietHours, endHour: Number(h) }); void syncNotificationPrefs().catch(() => undefined); }} />
+            <AppText variant="secondary">{t('notifications.quietNote')}</AppText>
+          </>
+        ) : null}
+        <AppText variant="secondary">{t('notifications.whatsappNote')}</AppText>
       </Card>
+      <Button variant="secondary" icon="notifications-outline" label={t('settings.notifications')} onPress={() => router.push('/notifications')} testID="open-notifications" />
       <Button variant="secondary" icon="download" label={t('settings.export')} onPress={() => router.push('/export')} testID="open-export" />
       <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={requestDeletion} testID="request-delete" />
       {__DEV__ || config.devAuth ? (

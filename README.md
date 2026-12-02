@@ -116,10 +116,22 @@ cd backend && .venv/bin/pytest
 ```
 
 ```bash
-npm run test:billing-pg
+npm run test:pg
 ```
 
-`test:billing-pg` runs the billing service's Postgres repository against a throwaway database with every migration applied.
+```bash
+npm run export:web:e2e && npm run e2e
+```
+
+```bash
+npm run e2e:home
+```
+
+`e2e` runs Playwright against the web build: the collector loop (₹424 receipt, correction, stock, dues), voice confirmation, a receipt dispute, the trader flow (plan → pool → dispatch → two-sided weight → settlement), and an **accessibility pass**: axe WCAG 2.1 A/AA and a 44 px touch-target check on Home, Hisaab, Stock, Market, Profile, Dues and Settings. `e2e:home` builds with Tolofy Home on and checks the household booking. Native Android flows for a real phone are in `maestro/`.
+
+CI (`.github/workflows/ci.yml`) runs all of the above on every push and pull request. Releases: see **docs/RELEASE.md**.
+
+`test:pg` runs the billing and notification repositories against a throwaway database with every migration applied.
 
 `test:rls` starts a throwaway Postgres (needs `initdb`/`pg_ctl`/`psql` 15+, no Docker), applies a small stand-in for Supabase's `auth` schema, then all migrations and the seed, and runs `supabase/tests/rls_*.sql`. They check that one business can never read or change another's organisation, customers, ledger, rates, stock, dues, payments or receipts; that the ledger is written only through the RPCs; that replays and corrections behave; that phone numbers are encrypted; and that the public receipt link exposes only what is printed on the receipt.
 
@@ -196,6 +208,15 @@ Off by default in two places: the app (`EXPO_PUBLIC_FEATURE_HOME=false`) and the
 - **State machine:** `requested → accepted → scheduled → weighed → customer_accepted → payment_confirmed → closed`, plus cancelled, missed, rejected and disputed, enforced by `private.pickup_can` (mirrored in `backend/app/state_machines.py` and `src/features/home/rules.ts`).
 - The collector adds a closed pickup to their offline hisaab with one tap.
 
+## Notifications
+
+Events enqueue rows in `notifications` (pool invitation, buyer requirement closing within a day, dispute raised, weekly overdue-dues summary, home pickup updates, plan ending soon); dedupe keys stop repeats. The backend dispatcher (`POST /v1/notifications/dispatch`, run every 5 minutes with `X-Cron-Secret`) delivers:
+
+- **Push** (Expo) if the user allows it and the phone registered a token.
+- **WhatsApp** only if the user consented to WhatsApp updates.
+- **Quiet hours** (default 9 pm – 8 am IST, set in Settings) hold everything until morning except live pickup updates.
+- Everything also appears in the in-app **Notifications** inbox. Household repeat reminders are local notifications on the phone.
+
 ## Logo
 
 `assets/brand/tolofy-logo.png` and the app icons are **placeholders** drawn to the brief (scale, green arrows, copper pans). Replace `assets/brand/tolofy-logo.png` with the real file and regenerate `assets/icon.png`, `assets/android-icon-*.png`, `assets/splash-icon.png` and `assets/favicon.png` from it on a cream (`#FBF7F0`) background.
@@ -211,7 +232,7 @@ Off by default in two places: the app (`EXPO_PUBLIC_FEATURE_HOME=false`) and the
 | 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | **Done** |
 | 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | **Done** |
 | 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | **Done** (off by default) |
-| 8. Hardening: E2E, low-end device perf, accessibility pass, EAS builds | Next |
+| 8. Hardening: E2E, low-end device perf, accessibility pass, notifications, EAS builds | **Done** (device testing: see docs/RELEASE.md) |
 
 ## Product rules (non-negotiable)
 

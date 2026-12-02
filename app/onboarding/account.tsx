@@ -20,7 +20,7 @@ export default function AccountType() {
       <Screen>
         <BilingualLabel i18nKey="account.title" variant="heading" />
         {(['household', 'business'] as const).map((type) => (
-          <Card key={type} onPress={() => pick(type)} testID={`account-${type}`} accessibilityLabel={t(`account.${type}`)}>
+          <Card key={type} onPress={() => pick(type)} testID={`account-${type}`}>
             <View style={styles.row}>
               <Ionicons name={type === 'household' ? 'home' : 'storefront'} size={40} color={p.primary} />
               <View style={styles.flex}>

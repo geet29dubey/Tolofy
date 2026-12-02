@@ -1,0 +1,20 @@
+# Writes work with no network and sync when it returns (requires a backend in the build to see "synced").
+appId: in.tolofy.app
+---
+- launchApp
+- setAirplaneMode: enabled
+- tapOn: { id: "tab-hisaab" }
+- tapOn: { id: "new-sell" }
+- tapOn: { id: "entry-name" }
+- inputText: "Verma"
+- tapOn: { id: "grade-gatta" }
+- tapOn: { id: "field-weight" }
+- tapOn: { id: "numpad-1" }
+- tapOn: { id: "numpad-0" }
+- tapOn: { id: "field-rate" }
+- tapOn: { id: "numpad-9" }
+- tapOn: { id: "entry-save" }
+- assertVisible: { id: "receipt-card" }
+- assertVisible: "Waiting to sync|सिंक बाकी"
+- setAirplaneMode: disabled
+- waitForAnimationToEnd: { timeout: 15000 }

@@ -17,6 +17,7 @@ export function Chip({ label, selected, onPress, testID }: Props) {
       testID={testID}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
+      aria-checked={selected}
       accessibilityLabel={label}
       onPress={onPress}
       style={[

@@ -7,6 +7,7 @@ import { AmountText, AppText, Button, Card, ChoiceRow, Screen, StatusChip, TextF
 import { gradeLabel } from '@/features/catalogue/labels';
 import { CollectorCard } from '@/features/home/CollectorCard';
 import { HomeGate } from '@/features/home/HomeGate';
+import { scheduleRepeatReminder } from '@/features/notifications/push';
 import { useHomeMutation, useMyPickups } from '@/features/home/hooks';
 import { householdActions, itemNetPaise, TIMELINE } from '@/features/home/rules';
 import type { Pickup } from '@/features/home/types';
@@ -131,7 +132,10 @@ function AfterPickup({ pk }: { pk: Pickup }) {
   const [rating, setRating] = useState(0);
   const [reminder, setReminder] = useState<'15' | '30' | '60' | null>(null);
   const review = useHomeMutation((api, r: number) => api.review(pk.id, r, null));
-  const remind = useHomeMutation((api, d: number) => api.setReminder(d));
+  const remind = useHomeMutation(async (api, d: number) => {
+    await api.setReminder(d);
+    await scheduleRepeatReminder(d, t('notifications.reminderTitle'), t('notifications.reminderBody')).catch(() => false);
+  });
   return (
     <Card>
       {pk.reviewed || review.isSuccess ? <AppText variant="bodyStrong">{t('household.reviewThanks')}</AppText> : (

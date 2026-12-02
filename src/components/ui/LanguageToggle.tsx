@@ -27,7 +27,8 @@ export function LanguageToggle({ onDark = true }: { onDark?: boolean }) {
             key={lng}
             testID={`lang-${lng}`}
             accessibilityRole="radio"
-            accessibilityState={{ selected: active }}
+            accessibilityState={{ checked: active, selected: active }}
+            aria-checked={active}
             accessibilityLabel={lng === 'hi' ? 'हिंदी' : 'English'}
             onPress={() => setAppLanguage(lng)}
             style={[styles.seg, active && { backgroundColor: fg }]}
@@ -47,5 +48,5 @@ export function LanguageToggle({ onDark = true }: { onDark?: boolean }) {
 
 const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', borderWidth: 2, borderRadius: radius.pill, overflow: 'hidden' },
-  seg: { minWidth: TOUCH_TARGET, minHeight: 40, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  seg: { minWidth: TOUCH_TARGET, minHeight: TOUCH_TARGET, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
 });

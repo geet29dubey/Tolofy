@@ -37,16 +37,16 @@ export default function HomeTab() {
         </Card>
       </View>
       <View style={styles.row}>
-        <Card style={styles.flex} onPress={() => router.push('/dues')} accessibilityLabel={t('home.toReceive')} testID="home-receive">
+        <Card style={styles.flex} onPress={() => router.push('/dues')} testID="home-receive">
           <BilingualLabel i18nKey="home.toReceive" variant="bodyStrong" />
           <AmountText value={duesSummary.receive.total / 100} size="md" />
         </Card>
-        <Card style={styles.flex} onPress={() => router.push('/dues')} accessibilityLabel={t('home.toPay')} testID="home-pay">
+        <Card style={styles.flex} onPress={() => router.push('/dues')} testID="home-pay">
           <BilingualLabel i18nKey="home.toPay" variant="bodyStrong" />
           <AmountText value={duesSummary.pay.total / 100} size="md" />
         </Card>
       </View>
-      <Card onPress={() => router.push('/stock')} accessibilityLabel={t('home.stockOnHand')}>
+      <Card onPress={() => router.push('/stock')}>
         <BilingualLabel i18nKey="home.stockOnHand" variant="title" />
         {topStock.length === 0 ? (
           <EmptyState icon="cube-outline" title={t('home.noEntries')} />
@@ -62,7 +62,7 @@ export default function HomeTab() {
       {homeEnabled() ? (
         <Button variant="secondary" icon="home-outline" label={t('settings.homePickups')} onPress={() => router.push('/home-pickups')} testID="open-home-pickups" />
       ) : null}
-      <Card onPress={() => router.push('/market')} accessibilityLabel={t('home.poolInvites')} testID="home-invites">
+      <Card onPress={() => router.push('/market')} testID="home-invites">
         <BilingualLabel i18nKey="home.poolInvites" variant="title" />
         <AppText variant="title">{String(openInvites)}</AppText>
       </Card>

@@ -18,6 +18,7 @@ export function Checkbox({ label, checked, onChange, hint, testID }: Props) {
       testID={testID}
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
+      aria-checked={checked}
       accessibilityLabel={label}
       accessibilityHint={hint}
       onPress={() => onChange(!checked)}

@@ -25,6 +25,7 @@ export function Card({ children, onPress, selected, style, accessibilityLabel, t
       onPress={onPress}
       accessibilityRole={selected === undefined ? 'button' : 'checkbox'}
       accessibilityState={selected === undefined ? undefined : { checked: selected }}
+      aria-checked={selected}
       accessibilityLabel={accessibilityLabel}
       style={({ pressed }) => [...base, pressed && { opacity: 0.9 }]}
     >

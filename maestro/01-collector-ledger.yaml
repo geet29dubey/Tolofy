@@ -1,0 +1,48 @@
+# Android, development build: maestro test maestro/
+# Core collector loop on a real device: onboarding, a credit purchase with a deduction, receipt total.
+appId: in.tolofy.app
+---
+- launchApp:
+    clearState: true
+- tapOn: { id: "choose-hi" }
+- tapOn: { id: "phone-input" }
+- inputText: "9876543210"
+- tapOn: { id: "send-otp" }
+- tapOn: { id: "otp-input" }
+- inputText: "123456"
+- tapOn: { id: "verify-otp" }
+- tapOn: { id: "consent-privacy" }
+- tapOn: { id: "agree" }
+- tapOn: { id: "role-collector" }
+- tapOn: { id: "roles-continue" }
+- tapOn: { id: "profile-name" }
+- inputText: "Gupta Kabadi"
+- tapOn: { id: "profile-pincode" }
+- inputText: "110092"
+- tapOn: { id: "profile-area" }
+- inputText: "Shahdara"
+- tapOn: { id: "grade-gatta" }
+- tapOn: { id: "profile-save" }
+- repeat:
+    times: 3
+    commands:
+      - tapOn: { id: "intro-next" }
+- tapOn: { id: "tab-hisaab" }
+- tapOn: { id: "new-buy" }
+- tapOn: { id: "entry-name" }
+- inputText: "Ramesh"
+- tapOn: { id: "grade-gatta" }
+- tapOn: { id: "field-weight" }
+- tapOn: { id: "numpad-3" }
+- tapOn: { id: "numpad-8" }
+- tapOn: { id: "numpad-." }
+- tapOn: { id: "numpad-5" }
+- tapOn: { id: "field-rate" }
+- tapOn: { id: "numpad-1" }
+- tapOn: { id: "numpad-2" }
+- tapOn: { id: "add-ded-amount" }
+- tapOn: { id: "numpad-3" }
+- tapOn: { id: "numpad-8" }
+- tapOn: { id: "mode-credit" }
+- tapOn: { id: "entry-save" }
+- assertVisible: { id: "receipt-net", text: "₹424" }

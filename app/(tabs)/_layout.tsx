@@ -8,6 +8,7 @@ import { AppHeader } from '@/components/ui';
 import { visibleTabs, type TabKey } from '@/features/access/tabs';
 import { useBackgroundSync } from '@/features/ledger/hooks';
 import { useSubscription } from '@/features/trader/hooks';
+import { registerForPush, syncNotificationPrefs } from '@/features/notifications/push';
 import { useNextOnboardingRoute } from '@/features/onboarding/useOnboardingStep';
 import { useSessionStore } from '@/stores/session';
 import { fonts, useTheme } from '@/theme';
@@ -36,6 +37,10 @@ export default function TabsLayout() {
   // Trading businesses refresh entitlements from the server so tabs follow the real plan.
   const trading = roles.some((r) => r === 'aggregator' || r === 'trader' || r === 'wholesale_buyer' || r === 'recycler');
   useSubscription(trading);
+  // Register this phone for push once signed in; failures never block the app.
+  useEffect(() => {
+    void registerForPush().then((r) => (r === 'registered' ? syncNotificationPrefs() : undefined)).catch(() => undefined);
+  }, []);
 
   // Guard: an unfinished onboarding always resumes where it stopped.
   useEffect(() => {

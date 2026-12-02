@@ -19,8 +19,7 @@ export default function PoolsTab() {
       {isSubscriptionError(q.error) ? <NeedsTrader /> : null}
       {q.data && q.data.length === 0 ? <EmptyState icon="git-merge-outline" title={t('trader.pools.empty')} /> : null}
       {q.data?.map((p) => (
-        <Card key={p.id} onPress={() => router.push(p.manifestId ? `/trader/load/${p.id}` : `/trader/pool/${p.id}`)} testID={`pool-${p.gradeCode}`}
-          accessibilityLabel={`${gradeLabel(t, p.gradeCode)} ${formatTonnesOrKg(p.reservedKg)}`}>
+        <Card key={p.id} onPress={() => router.push(p.manifestId ? `/trader/load/${p.id}` : `/trader/pool/${p.id}`)} testID={`pool-${p.gradeCode}`}>
           <View style={styles.row}>
             <View style={styles.flex}>
               <AppText variant="title">{`${gradeLabel(t, p.gradeCode)}${p.sample ? ` ${t('common.sample')}` : ''}`}</AppText>

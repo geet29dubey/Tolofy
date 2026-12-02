@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { BilingualLabel, Button, ChoiceRow, EmptyState, Screen } from '@/components/ui';
@@ -15,12 +15,12 @@ export default function HisaabTab() {
   const other = i18n.language === 'en' ? 'hi' : 'en'; // buttons show both languages
   const { entries, isLoading } = useLedger();
   const [filter, setFilter] = useState<Filter>('all');
-  // Rendering is capped so very long ledgers stay fast on 2 GB phones; older entries remain in exports.
-  const shown = entries.filter((e) => filter === 'all' || e.direction === filter).slice(0, 200);
+  const shown = filter === 'all' ? entries : entries.filter((e) => e.direction === filter);
 
   return (
     <Screen
       topInset={false}
+      scroll={false}
       footer={
         <View style={styles.footer}>
           <View style={styles.flex}>
@@ -34,31 +34,41 @@ export default function HisaabTab() {
         </View>
       }
     >
-      <View style={styles.titleRow}>
-        <BilingualLabel i18nKey="tabs.hisaab" variant="heading" />
-        <View style={styles.speak}>
-          <Button variant="secondary" icon="mic" label={t('voice.open')} onPress={() => router.push('/ledger/voice')} testID="open-voice" />
-        </View>
-      </View>
-      <SyncStatus />
-      <ChoiceRow options={['all', 'buy', 'sell'] as const} value={filter} onChange={setFilter} label={(f) => t(`ledger.${f}`)} testIDPrefix="filter" />
-      {!isLoading && shown.length === 0 ? (
-        <EmptyState icon="book-outline" title={t('ledger.empty')} body={t('ledger.emptyBody')} />
-      ) : (
-        <View style={styles.list}>
-          {shown.map((e) => (
-            <EntryRow key={e.id} e={e} />
-          ))}
-        </View>
-      )}
+      {/* Virtualised: only rows on screen are rendered, so long ledgers stay smooth on 2–3 GB phones. */}
+      <FlatList
+        style={styles.flex}
+        data={shown}
+        keyExtractor={(e) => e.id}
+        renderItem={({ item }) => <EntryRow e={item} />}
+        ItemSeparatorComponent={Separator}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        removeClippedSubviews
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <View style={styles.titleRow}>
+              <BilingualLabel i18nKey="tabs.hisaab" variant="heading" />
+              <View style={styles.speak}>
+                <Button variant="secondary" icon="mic" label={t('voice.open')} onPress={() => router.push('/ledger/voice')} testID="open-voice" />
+              </View>
+            </View>
+            <SyncStatus />
+            <ChoiceRow options={['all', 'buy', 'sell'] as const} value={filter} onChange={setFilter} label={(f) => t(`ledger.${f}`)} testIDPrefix="filter" />
+          </View>
+        }
+        ListEmptyComponent={!isLoading ? <EmptyState icon="book-outline" title={t('ledger.empty')} body={t('ledger.emptyBody')} /> : undefined}
+      />
     </Screen>
   );
 }
 
+const Separator = () => <View style={{ height: space.sm }} />;
+
 const styles = StyleSheet.create({
   footer: { flexDirection: 'row', gap: space.md },
+  flex: { flex: 1 },
+  header: { gap: space.lg, marginBottom: space.lg },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
   speak: { minWidth: 120 },
-  flex: { flex: 1 },
-  list: { gap: space.sm },
 });

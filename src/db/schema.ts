@@ -88,6 +88,12 @@ const MIGRATIONS: string[] = [
     updated_at TEXT NOT NULL
   );
   `,
+  `
+  -- Phase 8: lookups of corrected versions and payments by entry stay fast on large ledgers.
+  CREATE INDEX IF NOT EXISTS entries_supersedes_idx ON entries (supersedes_id);
+  CREATE INDEX IF NOT EXISTS payments_entry_idx ON payments (entry_id);
+  CREATE INDEX IF NOT EXISTS outbox_record_idx ON outbox (record_id, status);
+  `,
 ];
 
 export async function migrate(db: SqlDriver): Promise<void> {

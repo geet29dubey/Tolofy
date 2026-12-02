@@ -56,7 +56,7 @@ function Inner() {
         <BilingualLabel i18nKey="household.pickups" variant="title" />
         {pickups.data && pickups.data.length === 0 ? <EmptyState icon="cube-outline" title={t('household.noPickups')} /> : null}
         {pickups.data?.map((pk) => (
-          <Card key={pk.id} onPress={() => router.push(`/household/pickup/${pk.id}`)} testID={`hh-pickup-${pk.state}`} accessibilityLabel={tDynamic(t, `household.states.${pk.state}`)}>
+          <Card key={pk.id} onPress={() => router.push(`/household/pickup/${pk.id}`)} testID={`hh-pickup-${pk.state}`}>
             <View style={styles.row}>
               <View style={styles.flex}>
                 <AppText variant="bodyStrong">{tDynamic(t, `household.states.${pk.state}`)}</AppText>

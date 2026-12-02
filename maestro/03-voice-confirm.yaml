@@ -1,0 +1,13 @@
+# Voice entry falls back to typing; nothing saves until confirmed.
+appId: in.tolofy.app
+---
+- launchApp
+- tapOn: { id: "tab-hisaab" }
+- tapOn: { id: "open-voice" }
+- tapOn: { id: "voice-type" }
+- tapOn: { id: "voice-typed" }
+- inputText: "Ramesh se 38 kilo gatta 9 rupaye"
+- tapOn: { id: "voice-read" }
+- assertVisible: { id: "voice-confirm" }
+- tapOn: { id: "voice-save" }
+- assertVisible: { id: "receipt-net", text: "₹342" }

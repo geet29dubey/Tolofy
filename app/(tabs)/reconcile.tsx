@@ -18,7 +18,7 @@ export default function ReconcileTab() {
       {isSubscriptionError(q.error) ? <NeedsTrader /> : null}
       {q.data && loads.length === 0 ? <EmptyState icon="scale-outline" title={t('trader.recon.empty')} /> : null}
       {loads.map((p) => (
-        <Card key={p.id} onPress={() => router.push(`/trader/load/${p.id}`)} testID={`load-${p.gradeCode}`} accessibilityLabel={gradeLabel(t, p.gradeCode)}>
+        <Card key={p.id} onPress={() => router.push(`/trader/load/${p.id}`)} testID={`load-${p.gradeCode}`}>
           <AppText variant="title">{`${gradeLabel(t, p.gradeCode)} · ${formatTonnesOrKg(p.reservedKg)}${p.sample ? ` ${t('common.sample')}` : ''}`}</AppText>
           <AppText variant="secondary">{[p.buyerName, formatDate(p.consolidationDate, lang)].filter(Boolean).join(' · ')}</AppText>
           <AppText variant="bodyStrong">{tDynamic(t, `trader.pools.status.${p.status}`)}</AppText>

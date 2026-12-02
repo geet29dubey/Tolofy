@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     razorpay_key_id: str = ""
     razorpay_key_secret: str = ""
     razorpay_webhook_secret: str = ""
+    cron_secret: str = ""
+    expo_access_token: str = ""
+    whatsapp_cloud_api_token: str = ""
+    whatsapp_phone_number_id: str = ""
 
     @property
     def jwks_url(self) -> str:

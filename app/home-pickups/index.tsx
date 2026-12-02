@@ -82,7 +82,7 @@ function Inner() {
       <AppText variant="title">{t('homePickups.mine')}</AppText>
       {mine.data && mine.data.length === 0 ? <AppText variant="secondary">{t('homePickups.noMine')}</AppText> : null}
       {mine.data?.map((m) => (
-        <Card key={m.id} onPress={() => router.push(`/home-pickups/${m.id}`)} testID={`hp-mine-${m.state}`} accessibilityLabel={m.locality}>
+        <Card key={m.id} onPress={() => router.push(`/home-pickups/${m.id}`)} testID={`hp-mine-${m.state}`}>
           <View style={styles.row}>
             <View style={styles.flex}>
               <AppText variant="bodyStrong">{`${m.householdName ?? ''} · ${m.locality}`}</AppText>

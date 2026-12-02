@@ -20,3 +20,6 @@ __pycache__/
 .venv/
 supabase/.temp/
 dist-off/
+test-results/
+playwright-report/
+blob-report/

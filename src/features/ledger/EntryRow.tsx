@@ -18,7 +18,6 @@ export function EntryRow({ e }: { e: LedgerEntry }) {
     <Pressable
       testID={`entry-${e.counterpartyName}`}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${formatKg(e.weightTenths / 10)}`}
       onPress={() => router.push(`/ledger/${e.id}`)}
       style={({ pressed }) => [styles.row, { backgroundColor: p.surface, opacity: pressed ? 0.85 : 1 }]}
     >
