@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { MembershipRole, ModuleKey } from '@/features/access/roles';
+import type { Settlement } from '@/features/trust/types';
 import type { CostKind, ExceptionClass, LoadDetail, PoolCandidates, PoolSummary, WeighStep } from './types';
 
 export interface NewPool {
@@ -53,6 +54,10 @@ export interface TraderApi {
   setBuyerDeduction(manifestId: string, paise: number): Promise<void>;
   addCost(poolId: string, c: { kind: CostKind; amountPaise: number; projected: boolean; note: string | null }, key: string): Promise<string>;
   closePool(poolId: string): Promise<void>;
+  shareWeighment(observationId: string): Promise<string>;
+  settlements(): Promise<Settlement[]>;
+  recordSettlementPayment(obligationId: string, amountPaise: number, reference: string | null, key: string): Promise<string>;
+  setSettlementDispute(obligationId: string, disputedPaise: number, note: string): Promise<void>;
   team(): Promise<TeamView>;
   inviteMember(phoneE164: string, role: 'manager' | 'worker'): Promise<string>;
   removeMember(userId: string): Promise<void>;
@@ -122,7 +127,8 @@ export function supabaseTraderApi(sb: SupabaseClient): TraderApi {
         manifest: man ? { id: s(man.id), vehicleNo: s(man.vehicle_no), driverName: ns(man.driver_name), buyerReconfirmedAt: s(man.buyer_reconfirmed_at),
           buyerReconfirmNote: ns(man.buyer_reconfirm_note), buyerDeductionPaise: n(man.buyer_deduction_paise), dispatchedAt: s(man.dispatched_at) } : null,
         observations: (r.observations as Row[]).map((o) => ({ id: s(o.id), step: s(o.step) as WeighStep, kg: n(o.kg), source: s(o.source) as 'manual',
-          ticketNo: ns(o.ticket_no), evidencePath: ns(o.evidence_path), party: s(o.party) as 'self', observedAt: s(o.observed_at), version: n(o.version), supersedesId: ns(o.supersedes_id) })),
+          ticketNo: ns(o.ticket_no), evidencePath: ns(o.evidence_path), party: s(o.party) as 'self', observedAt: s(o.observed_at), version: n(o.version), supersedesId: ns(o.supersedes_id),
+          shareToken: ns(o.share_token), counterpartyStatus: (s(o.counterparty_status) || 'pending') as 'pending', counterpartyKg: nn(o.counterparty_kg) })),
         exceptions: (r.exceptions as Row[]).map((x) => ({ id: s(x.id), fromStep: s(x.from_step) as WeighStep, toStep: s(x.to_step) as WeighStep, diffKg: n(x.diff_kg),
           classification: s(x.classification) as ExceptionClass, note: ns(x.note), evidencePath: ns(x.evidence_path), recoveredPaise: n(x.recovered_paise),
           version: n(x.version), supersedesId: ns(x.supersedes_id), createdAt: s(x.created_at) })),
@@ -139,6 +145,18 @@ export function supabaseTraderApi(sb: SupabaseClient): TraderApi {
     addCost: (pool, c, key) =>
       rpc(sb, 'add_load_cost', { p_idempotency_key: key, p_payload: { pool_id: pool, kind: c.kind, amount_paise: c.amountPaise, projected: c.projected, note: c.note } }),
     closePool: (id) => rpc(sb, 'close_pool', { p_pool: id }),
+    shareWeighment: (id) => rpc<string>(sb, 'share_weighment', { p_observation: id }),
+    async settlements() {
+      return (await rpc<Row[]>(sb, 'my_settlements')).map((r) => ({
+        id: s(r.id), poolId: s(r.pool_id), gradeCode: s(r.grade_code), partyName: s(r.party_name), side: s(r.side) as 'receivable',
+        amountPaise: n(r.amount_paise), paidPaise: n(r.paid_paise), duePaise: n(r.due_paise), dueDate: s(r.due_date), disputedPaise: n(r.disputed_paise),
+        disputeNote: ns(r.dispute_note), state: s(r.state) as Settlement['state'], sample: !!r.sample,
+        payments: ((r.payments as Row[]) ?? []).map((x) => ({ amountPaise: n(x.amount_paise), reference: ns(x.reference), paidAt: s(x.paid_at) })),
+      }));
+    },
+    recordSettlementPayment: (id, amount, ref, key) =>
+      rpc<string>(sb, 'record_settlement_payment', { p_idempotency_key: key, p_payload: { obligation_id: id, amount_paise: amount, reference: ref } }),
+    setSettlementDispute: (id, paise, note) => rpc(sb, 'set_settlement_dispute', { p_obligation: id, p_disputed_paise: paise, p_note: note }),
     async team() {
       const r = await rpc<Row>(sb, 'list_team');
       return {

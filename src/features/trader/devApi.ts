@@ -3,6 +3,9 @@ import type { ModuleKey } from '@/features/access/roles';
 import { newId, newToken } from '@/db/ids';
 import type { TraderApi, NewPool, SubscriptionView, TeamView, Plan } from './api';
 import type { Allocation, LoadCost, LoadDetail, Observation, PoolSummary, ReconException } from './types';
+import type { PublicWeighment, Settlement } from '@/features/trust/types';
+import { latestDisputeFor, openDispute } from '@/features/trust/devStore';
+import { toIstParts } from '@/lib/format';
 
 /**
  * Development stand-in for Trader when no backend is configured. Same rules as the
@@ -17,6 +20,7 @@ interface DevPool extends PoolSummary {
   costs: LoadCost[];
 }
 interface DevState {
+  settlements?: Settlement[];
   pools: DevPool[];
   sub: SubscriptionView['subscription'];
   pilotUsed: boolean;
@@ -220,8 +224,62 @@ export function devTraderApi(ctx: DevTraderContext): TraderApi {
     async closePool(id) {
       need();
       const p = await pool(id);
-      if (p.status !== 'dispatched' || !p.observations.some((o) => o.step === 'accepted')) fail('record the accepted weight before closing', '55000');
+      const latest = (step: string) => p.observations.filter((o) => o.step === step).find((o) => !p.observations.some((n) => n.supersedesId === o.id));
+      const acc = latest('accepted');
+      if (p.status !== 'dispatched' || !acc) fail('record the accepted weight before closing', '55000');
       p.status = 'closed';
+      // What is owed now: buyer receivable and each supplier's payable (record only).
+      const st = await load();
+      st.settlements ??= [];
+      const today = new Date();
+      const istDate = (d: Date) => { const x = toIstParts(d); return `${x.year}-${String(x.month + 1).padStart(2, '0')}-${String(x.day).padStart(2, '0')}`; };
+      const add = (partyName: string, side: Settlement['side'], amountPaise: number, dueDate: string) =>
+        st.settlements!.push({ id: newId(), poolId: p.id, gradeCode: p.gradeCode, partyName, side, amountPaise, paidPaise: 0, duePaise: amountPaise, dueDate,
+          disputedPaise: 0, disputeNote: null, state: 'pending', sample: true, payments: [] });
+      add(p.buyerName ?? 'Buyer', 'receivable', Math.max(0, Math.round(acc!.kg * (p.buyerRatePaise ?? 0)) - (p.manifest?.buyerDeductionPaise ?? 0)),
+        istDate(new Date(new Date(acc!.observedAt).getTime() + (p.buyerPaymentDays ?? 0) * 86_400_000)));
+      const reserved = p.allocations.filter((a) => !a.released).reduce((x, a) => x + a.kg, 0);
+      const receipt = latest('supplier_receipt')?.kg;
+      const scale = receipt && reserved ? receipt / reserved : 1;
+      const bySupplier = new Map<string, number>();
+      for (const a of p.allocations.filter((x) => !x.released && x.kind === 'commitment')) bySupplier.set(a.supplierName, (bySupplier.get(a.supplierName) ?? 0) + a.kg * a.ratePaise);
+      for (const [name, paise] of bySupplier) add(name, 'payable', Math.round(paise * scale), istDate(today));
+      await save();
+    },
+    async shareWeighment(observationId) {
+      need();
+      const st = await load();
+      const o = st.pools.flatMap((x) => x.observations).find((x) => x.id === observationId) ?? fail('weighment not found', 'P0002');
+      o.shareToken ??= newToken();
+      o.counterpartyStatus ??= 'pending';
+      await save();
+      return o.shareToken;
+    },
+    async settlements() {
+      need();
+      const st = await load();
+      const today = new Date().toISOString().slice(0, 10);
+      return copy((st.settlements ?? []).map((x) => {
+        const paid = x.payments.reduce((a, pm) => a + pm.amountPaise, 0);
+        const state: Settlement['state'] = x.disputedPaise > 0 ? 'disputed' : paid >= x.amountPaise ? 'paid' : x.dueDate < today ? 'overdue' : paid > 0 ? 'partially_paid' : 'pending';
+        return { ...x, paidPaise: paid, duePaise: Math.max(0, x.amountPaise - paid), state };
+      }).sort((a, b) => Number(a.state === 'paid') - Number(b.state === 'paid') || a.dueDate.localeCompare(b.dueDate)));
+    },
+    async recordSettlementPayment(id, amountPaise, reference) {
+      need();
+      const x = ((await load()).settlements ?? []).find((y) => y.id === id) ?? fail('settlement not found', 'P0002');
+      if (!(amountPaise > 0)) fail('amount must be positive', '22023');
+      x.payments.push({ amountPaise, reference, paidAt: new Date().toISOString() });
+      await save();
+      return newId();
+    },
+    async setSettlementDispute(id, paise, note) {
+      need();
+      const x = ((await load()).settlements ?? []).find((y) => y.id === id) ?? fail('settlement not found', 'P0002');
+      if (paise > x.amountPaise) fail('amount too large', 'P0002');
+      x.disputedPaise = paise;
+      x.disputeNote = note;
+      if (paise > 0) await openDispute({ subjectType: 'settlement', subjectId: id, disputedPaise: paise, reason: note, raisedBy: 'owner', counterpartyName: x.partyName });
       await save();
     },
     async team() {
@@ -260,5 +318,44 @@ export function devTraderApi(ctx: DevTraderContext): TraderApi {
     ctx.setEntitlements(PLAN_MODULES[code] ?? []);
     await save();
   };
+  /** Dev counterpart of get_public_weighment / acknowledge_weighment for the /w/<token> page. */
+  const findObs = async (token: string) => {
+    const st = await load();
+    for (const p of st.pools) {
+      const o = p.observations.find((x) => x.shareToken === token);
+      if (o) return { p, o };
+    }
+    return null;
+  };
+  Object.assign(api, {
+    async devPublicWeighment(token: string): Promise<PublicWeighment | null> {
+      const f = await findObs(token);
+      if (!f) return null;
+      const next = f.p.observations.find((n) => n.supersedesId === f.o.id);
+      const d = await latestDisputeFor('weighment', f.o.id);
+      return copy({ token, businessName: 'Tolofy (dev preview)', step: f.o.step, kg: f.o.kg, source: f.o.source, ticketNo: f.o.ticketNo, observedAt: f.o.observedAt,
+        version: f.o.version, gradeCode: f.p.gradeCode, gradeName: f.p.gradeCode, vehicleNo: f.p.manifest?.vehicleNo ?? '', supersededByKg: next?.kg ?? null,
+        counterpartyStatus: f.o.counterpartyStatus ?? 'pending', counterpartyKg: f.o.counterpartyKg ?? null, sample: true,
+        dispute: d ? { id: d.id, status: d.status, resolution: d.resolution, resolutionNote: d.resolutionNote, events: d.events } : null });
+    },
+    async devAckWeighment(token: string, action: 'confirmed' | 'disputed', theirKg: number | null, note: string | null) {
+      const f = (await findObs(token)) ?? fail('weighment not found', 'P0002');
+      if (f.p.observations.some((n) => n.supersedesId === f.o.id)) fail('this reading has been corrected; ask for the new link', '55000');
+      if (action === 'disputed' && (theirKg == null || theirKg < 0)) fail('enter your own weight to dispute', '22023');
+      f.o.counterpartyStatus = action;
+      f.o.counterpartyKg = theirKg;
+      if (action === 'disputed') {
+        await openDispute({ subjectType: 'weighment', subjectId: f.o.id, disputedKg: Math.round((theirKg! - f.o.kg) * 10) / 10,
+          reason: `${note ?? ''} (their reading ${theirKg} kg)`.trim(), raisedBy: 'counterparty' });
+      }
+      await save();
+    },
+  });
   return api;
 }
+
+export type DevTraderApi = TraderApi & {
+  devActivate: (code: string) => Promise<void>;
+  devPublicWeighment: (token: string) => Promise<PublicWeighment | null>;
+  devAckWeighment: (token: string, action: 'confirmed' | 'disputed', theirKg: number | null, note: string | null) => Promise<void>;
+};

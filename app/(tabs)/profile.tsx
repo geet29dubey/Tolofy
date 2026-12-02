@@ -31,6 +31,8 @@ export default function ProfileTab() {
       {trading ? <Button variant="secondary" icon="card-outline" label={t('settings.plan')} onPress={() => router.push('/subscription')} testID="open-plan" /> : null}
       {entitlements.includes('trader_plus') ? <Button variant="secondary" icon="people-outline" label={t('settings.team')} onPress={() => router.push('/team')} testID="open-team" /> : null}
       <Button variant="secondary" icon="qr-code" label={t('settings.storefront')} onPress={() => router.push('/storefront')} testID="open-storefront" />
+      <Button variant="secondary" icon="ribbon-outline" label={t('settings.trustCard')} onPress={() => router.push('/trust-card')} testID="open-trust-card" />
+      <Button variant="secondary" icon="chatbubbles-outline" label={t('settings.disputes')} onPress={() => router.push('/disputes')} testID="open-disputes" />
       <Button variant="secondary" label={t('settings.customers')} onPress={() => router.push('/customers')} testID="open-customers" />
       <Button variant="secondary" label={t('settings.dues')} onPress={() => router.push('/dues')} testID="open-dues" />
       <Button variant="secondary" label={t('settings.title')} onPress={() => router.push('/settings')} testID="open-settings" />

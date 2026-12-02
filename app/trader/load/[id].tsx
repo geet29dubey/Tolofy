@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import { AmountText, AppText, Button, Card, ChoiceRow, Screen, StatusChip, TextField, WeightText } from '@/components/ui';
@@ -12,7 +12,10 @@ import { loadProfit, type ProfitView } from '@/features/trader/profit';
 import { reconcile, totalLoss, type StepView } from '@/features/trader/reconcile';
 import { WEIGH_STEPS, type CostKind, type ExceptionClass, type WeighStep } from '@/features/trader/types';
 import { tDynamic } from '@/i18n/dynamic';
-import { formatDateTime, formatINR, formatKg, formatRate } from '@/lib/format';
+import { formatDate, formatDateTime, formatINR, formatKg, formatRate } from '@/lib/format';
+import { weighmentUrl } from '@/lib/links';
+import { shareReceiptLink } from '@/features/receipts/share';
+import { useSessionStore } from '@/stores/session';
 import { colors, radius, space, useTheme } from '@/theme';
 
 const num = (v: string) => v.replace(/[^\d.]/g, '');
@@ -77,6 +80,9 @@ export default function LoadScreen() {
       {!actual ? <AppText variant="secondary">{t('trader.profit.notAccepted')}</AppText> : null}
       <AddCost poolId={id} />
 
+      {d.pool.status === 'closed' ? (
+        <Button variant="secondary" icon="wallet-outline" label={t('trust.settlements.open')} onPress={() => router.push('/trader/settlements')} testID="open-settlements" />
+      ) : null}
       {d.pool.status === 'dispatched' ? (
         <Button label={t('trader.recon.close')} disabled={!hasAccepted} loading={close.isPending} onPress={() => close.mutate()} testID="load-close" />
       ) : null}
@@ -132,6 +138,7 @@ function StepRow(props: {
             {`${tDynamic(t, `trader.recon.classes.${x.classification}`)} ${signedKg(x.diffKg)}${x.recoveredPaise ? ` · ${formatINR(x.recoveredPaise / 100)}` : ''}${x.evidencePath ? ` · 📎 ${x.evidencePath}` : ` · ${t('trader.recon.noEvidence')}`}${x.note ? ` · ${x.note}` : ''}`}
           </AppText>
         ))}
+        {s.current ? <TwoSided s={s} /> : null}
         {s.history.length ? (
           <AppText variant="secondary">{`${t('trader.recon.versions')}: ${s.history.map((h) => `v${h.version} ${formatKg(h.kg)}`).join(', ')}`}</AppText>
         ) : null}
@@ -150,6 +157,33 @@ function StepRow(props: {
         {props.weighForm}
         {props.classifyForm}
       </Card>
+    </View>
+  );
+}
+
+/** Two-sided status of the current reading, and a link for the other side to confirm or dispute it. */
+function TwoSided({ s }: { s: StepView }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'hi';
+  const business = useSessionStore((st) => st.profile?.name ?? '');
+  const share = useTraderMutation((api, id: string) => api.shareWeighment(id));
+  const o = s.current!;
+  const status = o.counterpartyStatus ?? 'pending';
+  const send = () =>
+    share.mutate(o.id, {
+      onSuccess: (token) => void shareReceiptLink(t('trust.weight.shareText', { business, kg: formatKg(o.kg), step: tDynamic(t, `trader.recon.steps.${s.step}`),
+        date: formatDate(o.observedAt, lang), link: weighmentUrl(token) }), null),
+    });
+  return (
+    <View style={styles.twoSided} testID={`two-sided-${s.step}`}>
+      {status === 'confirmed' ? <StatusChip status="verified" word={t('trust.weight.confirmed')} /> : null}
+      {status === 'disputed' ? <StatusChip status="dispute" word={t('trust.weight.disputed', { kg: formatKg(o.counterpartyKg ?? 0) })} /> : null}
+      {status === 'pending' ? (
+        o.shareToken ? <StatusChip status="pending" word={t('trust.weight.waiting')} /> : <AppText variant="secondary">{t('trust.weight.oneSide')}</AppText>
+      ) : null}
+      {status === 'pending' ? (
+        <Button variant="secondary" icon="logo-whatsapp" label={t('trust.weight.share')} loading={share.isPending} onPress={send} testID={`share-weight-${s.step}`} />
+      ) : null}
     </View>
   );
 }
@@ -295,6 +329,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: space.sm, marginTop: space.xs },
   flex: { flex: 1 },
   form: { gap: space.sm, marginTop: space.sm },
+  twoSided: { gap: space.xs, marginTop: space.xs },
   trow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4, gap: space.xs },
   tlabel: { flex: 1.3 },
   tcell: { flex: 1, textAlign: 'right', alignItems: 'flex-end' },

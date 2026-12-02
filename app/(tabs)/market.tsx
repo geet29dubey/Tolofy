@@ -10,11 +10,13 @@ import { InvitationCard } from '@/features/market/components/InvitationCard';
 import { RequirementCard } from '@/features/market/components/RequirementCard';
 import { useCanBuy, useInvitations, useListings, useMarketApi, useMarketMutation, useMarketRequirements, useMyOffers, useMyRequirements } from '@/features/market/hooks';
 import { useIsOnline } from '@/hooks/useNetwork';
+import { RatesView } from '@/features/trust/RatesView';
+import { useSessionStore } from '@/stores/session';
 import { tDynamic } from '@/i18n/dynamic';
 import { formatDate, formatRate, formatTonnesOrKg } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
-type Tab = 'requirements' | 'invitations' | 'offers' | 'mine' | 'listings';
+type Tab = 'requirements' | 'invitations' | 'offers' | 'mine' | 'listings' | 'rates';
 
 export default function MarketTab() {
   const { t } = useTranslation();
@@ -23,7 +25,8 @@ export default function MarketTab() {
   const canBuy = useCanBuy();
   const online = useIsOnline();
   const [tab, setTab] = useState<Tab>('requirements');
-  const tabs: Tab[] = canBuy ? ['requirements', 'invitations', 'offers', 'mine', 'listings'] : ['requirements', 'invitations', 'offers'];
+  const materials = useSessionStore((st) => st.profile?.materialIds ?? []);
+  const tabs: Tab[] = canBuy ? ['requirements', 'invitations', 'offers', 'mine', 'listings', 'rates'] : ['requirements', 'invitations', 'offers', 'rates'];
 
   return (
     <Screen topInset={false}>
@@ -41,6 +44,7 @@ export default function MarketTab() {
       {tab === 'offers' ? <Offers /> : null}
       {tab === 'mine' ? <Mine /> : null}
       {tab === 'listings' ? <Listings /> : null}
+      {tab === 'rates' ? <RatesView defaultGrade={materials[0] ?? 'gatta'} /> : null}
     </Screen>
   );
 }

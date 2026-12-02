@@ -31,6 +31,8 @@ app/                    routes (Expo Router)
   market/               make offer / share stock, post requirement, ranked offers for a requirement
   trader/               new pool, pool builder, dispatch manifest, load (reconciliation + profit)
   subscription.tsx      plans, Razorpay checkout, payments; team.tsx and join/[token].tsx for Trader Plus
+  disputes.tsx          owner side of disputes; trust-card.tsx (consented reputation card)
+  w/[token].tsx         public weight confirmation; rep/[token].tsx shared trust card
   dues.tsx, customers/  dues ageing, private customer list
   r/[token].tsx         public receipt page for the counterparty (confirm / raise an issue)
   settings.tsx, about.tsx
@@ -39,7 +41,7 @@ src/
   i18n/                 hi + en resources (Hindi marked // i18n-review)
   components/ui/        UI kit (Button, Card, AmountText, WeightText, StatusChip, BilingualLabel,
                         MaterialPicker, NumberPad, EmptyState, OfflineBanner, SyncBadge, …)
-  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market, trader, billing
+  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market, trader, billing, trust
   db/                   on-device SQLite schema, repository, outbox sync engine, sample data
   api/                  Supabase client and RPC wrappers
   stores/               Zustand stores
@@ -174,6 +176,14 @@ Plans live in the `plans` table: ₹299 one-time 30-day pilot (once per business
 - **Team (Plus):** the owner invites by phone and role; the invite works only for that phone number; seats follow the plan.
 - **Billing:** the app asks the billing service for a checkout link (Razorpay payment link for the pilot, Razorpay subscription for monthly plans with `plans.razorpay_plan_id` set). Only Razorpay's signed webhook activates a plan, de-duplicated by event id and payment id, and only when the paid amount equals the plan price. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `DATABASE_URL` (service-level connection) on the billing service, and point the Razorpay webhook to `POST /v1/billing/webhook`.
 
+## Trust layer
+
+- **Two-sided weights:** every weight is an observation tied to the load, party, source (weighbridge/scale/manual), ticket and time. Share a reading by WhatsApp; the other side opens `/w/<token>` and confirms it, or disputes it with their own reading. The stepper shows *Confirmed by the other side*, *Other side says 990.0 kg*, *Waiting for the other side*, or *Recorded by one side only*. A corrected reading needs a new confirmation.
+- **Disputes:** raise → evidence → answer → resolve (or withdraw), enforced in the database (`private.dispute_can`, mirrored in `backend/app/state_machines.py`). Every step is an append-only event. Counterparties act from the receipt or weight link without logging in; the owner answers and resolves (accepted / rejected / corrected) in **Disputes**. Evidence photos are shrunk to ~200 KB and stored in a private bucket, read only through 5-minute signed URLs.
+- **Settlements (record only):** closing a load creates the buyer's receivable (accepted kg × buyer rate − buyer deduction, due after the buyer's payment days) and each supplier's payable. Partial payments with references; states paid / part paid / pending / overdue / disputed; disputed amounts kept separate. Tolofy never holds or moves this money and gives no payment guarantee.
+- **Trust card:** confirmed receipts and weights (counterparty-confirmed only), on-time supplier payments, disputes resolved, loads, average weight difference, and self-reported entries shown separately. Nothing is shared unless an owner/manager ticks consent; the shared card is frozen at that moment, expires (7/30/90 days) and can be revoked.
+- **Market rates:** read-only history by grade, postal region (first two pincode digits) and completed month: median and the 10th–90th percentile range with sample size. A cell needs at least 10 observations from at least 5 businesses; otherwise even its counts are hidden. No current-month data, no sample data, no individual business.
+
 ## Logo
 
 `assets/brand/tolofy-logo.png` and the app icons are **placeholders** drawn to the brief (scale, green arrows, copper pans). Replace `assets/brand/tolofy-logo.png` with the real file and regenerate `assets/icon.png`, `assets/android-icon-*.png`, `assets/splash-icon.png` and `assets/favicon.png` from it on a cream (`#FBF7F0`) background.
@@ -187,8 +197,8 @@ Plans live in the `plans` table: ₹299 one-time 30-day pilot (once per business
 | 3. Voice entry, QR storefront, export | **Done** |
 | 4. Market: requirements, offers, matching, pool invitations | **Done** |
 | 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | **Done** |
-| 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | Next |
-| 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | |
+| 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | **Done** |
+| 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | Next |
 | 8. Hardening: E2E, low-end device perf, accessibility pass, EAS builds | |
 
 ## Product rules (non-negotiable)

@@ -41,6 +41,10 @@ export interface Observation {
   observedAt: string;
   version: number;
   supersedesId: string | null;
+  /** Two-sided: the other party confirms or disputes this reading through a link. */
+  shareToken?: string | null;
+  counterpartyStatus?: 'pending' | 'confirmed' | 'disputed';
+  counterpartyKg?: number | null;
 }
 
 export interface ReconException {

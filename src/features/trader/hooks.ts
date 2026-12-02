@@ -7,11 +7,11 @@ import { currentEntries, entryTotals } from '@/features/ledger/compute';
 import { stockByGrade } from '@/features/stock/compute';
 import { useSessionStore } from '@/stores/session';
 import { supabaseTraderApi, type TraderApi } from './api';
-import { devTraderApi } from './devApi';
+import { devTraderApi, type DevTraderApi } from './devApi';
 
-let dev: (TraderApi & { devActivate: (code: string) => Promise<void> }) | null = null;
+let dev: DevTraderApi | null = null;
 
-function devApi() {
+export function devApi(): DevTraderApi {
   dev ??= devTraderApi({
     entitlements: () => useSessionStore.getState().entitlements,
     setEntitlements: (m) => useSessionStore.getState().setEntitlements(m),
@@ -27,7 +27,7 @@ function devApi() {
         return { gradeCode: s.gradeCode, kg: s.onHandTenths / 10, avgCostPaise: kg > 0 ? Math.round(paise / kg) : 0 };
       });
     },
-  }) as TraderApi & { devActivate: (code: string) => Promise<void> };
+  }) as DevTraderApi;
   return dev;
 }
 

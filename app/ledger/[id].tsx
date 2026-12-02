@@ -127,6 +127,9 @@ export default function EntryDetail() {
         )
       ) : null}
 
+      {entry.receiptStatus === 'disputed' ? (
+        <Button variant="danger" icon="chatbubbles-outline" label={t('trust.openDispute')} onPress={() => router.push('/disputes')} testID="entry-dispute" />
+      ) : null}
       {isLatest ? (
         <Button variant="secondary" label={t('ledger.correct')} onPress={() => router.push({ pathname: '/ledger/new', params: { correct: entry.id } })} testID="entry-correct" />
       ) : null}

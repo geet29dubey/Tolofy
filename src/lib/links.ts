@@ -11,3 +11,6 @@ export function whatsappUrl(text: string, phoneE164?: string | null): string {
   const to = phoneE164 ? phoneE164.replace(/\D/g, '') : '';
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
+
+export const weighmentUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/w/${token}`;
+export const reputationUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/rep/${token}`;

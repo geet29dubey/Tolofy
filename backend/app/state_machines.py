@@ -99,9 +99,10 @@ DISPUTE = _sm(
     "dispute",
     "raised",
     {
+        # Mirrors private.dispute_can() in supabase/migrations/20261207000100_trust.sql.
         "raised": {"evidence_added", "responded", "withdrawn"},
-        "evidence_added": {"evidence_added", "responded"},
-        "responded": {"evidence_added", "resolved"},
+        "evidence_added": {"evidence_added", "responded", "withdrawn"},
+        "responded": {"evidence_added", "resolved", "withdrawn"},
     },
     {"resolved", "withdrawn"},
 )
