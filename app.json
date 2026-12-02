@@ -1,17 +1,21 @@
 {
   "expo": {
-    "name": "tolofy",
+    "name": "Tolofy",
     "slug": "tolofy",
-    "version": "1.0.0",
+    "scheme": "tolofy",
+    "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FBF7F0",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": false,
+      "bundleIdentifier": "in.tolofy.app"
     },
     "android": {
+      "package": "in.tolofy.app",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FBF7F0",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -19,7 +23,29 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
-    }
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#FBF7F0",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#FBF7F0"
+          }
+        }
+      ],
+      "expo-localization",
+      "expo-secure-store",
+      "expo-asset"
+    ]
   }
 }

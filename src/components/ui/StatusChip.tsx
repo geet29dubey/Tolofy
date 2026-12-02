@@ -1,0 +1,53 @@
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
+import { colors, radius, space } from '@/theme';
+import { AppText } from './AppText';
+
+export type Status = 'verified' | 'pending' | 'dispute' | 'private';
+
+const map: Record<Status, { bg: string; fg: string; icon: keyof typeof Ionicons.glyphMap }> = {
+  verified: { bg: colors.hara, fg: colors.cream, icon: 'checkmark-circle' },
+  pending: { bg: colors.amber, fg: colors.koyla, icon: 'time' },
+  dispute: { bg: colors.brick, fg: colors.cream, icon: 'alert-circle' },
+  private: { bg: colors.ret, fg: colors.koyla, icon: 'lock-closed' },
+};
+
+interface Props {
+  status: Status;
+  /** Extra detail after the status word, e.g. "load fills at 8.2 of 10 tonnes". */
+  detail?: string;
+}
+
+/** A status colour always comes with an icon and a word. */
+export function StatusChip({ status, detail }: Props) {
+  const { t } = useTranslation();
+  const s = map[status];
+  const word = t(`common.status.${status}`);
+  return (
+    <View
+      accessible
+      accessibilityLabel={detail ? `${word}. ${detail}` : word}
+      style={[styles.chip, { backgroundColor: s.bg, borderColor: status === 'private' ? colors.graphite : s.bg }]}
+    >
+      <Ionicons name={s.icon} size={18} color={s.fg} />
+      <AppText variant="bodyStrong" color={s.fg}>
+        {detail ? `${word} · ${detail}` : word}
+      </AppText>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    minHeight: 32,
+  },
+});

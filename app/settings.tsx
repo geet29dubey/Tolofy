@@ -1,0 +1,68 @@
+import { Alert, StyleSheet, View } from 'react-native';
+import { router, Stack } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { AppText, Button, Card, Checkbox, Chip, LanguageToggle, Screen } from '@/components/ui';
+import { saveConsents } from '@/api/onboarding';
+import { getAuthService } from '@/features/auth/authService';
+import { useSessionStore } from '@/stores/session';
+import { useSettingsStore, type ThemeMode } from '@/stores/settings';
+import { space, useTheme } from '@/theme';
+
+const MODES: ThemeMode[] = ['system', 'light', 'dark'];
+const modeKey = { system: 'settings.themeSystem', light: 'settings.themeLight', dark: 'settings.themeDark' } as const;
+
+export default function SettingsScreen() {
+  const { t } = useTranslation();
+  const p = useTheme();
+  const { themeMode, setThemeMode, quietHours, setQuietHours } = useSettingsStore();
+  const { consents, setConsents, signOut } = useSessionStore();
+
+  const updateConsent = (patch: Partial<typeof consents>) => {
+    const next = { ...consents, ...patch };
+    setConsents(next);
+    void saveConsents(next).catch(() => undefined);
+  };
+
+  return (
+    <Screen topInset={false}>
+      <Stack.Screen options={{ headerShown: true, title: t('settings.title'), headerStyle: { backgroundColor: p.header }, headerTintColor: p.onHeader }} />
+      <Card>
+        <View style={styles.row}>
+          <AppText variant="title">{t('settings.language')}</AppText>
+          <LanguageToggle onDark={false} />
+        </View>
+      </Card>
+      <Card>
+        <AppText variant="title">{t('settings.theme')}</AppText>
+        <View style={styles.chips}>
+          {MODES.map((m) => (
+            <Chip key={m} label={t(modeKey[m])} selected={themeMode === m} onPress={() => setThemeMode(m)} />
+          ))}
+        </View>
+      </Card>
+      <Card>
+        <AppText variant="title">{t('settings.consents')}</AppText>
+        <Checkbox label={t('privacy.whatsapp')} checked={consents.whatsappUpdates} onChange={(v) => updateConsent({ whatsappUpdates: v })} />
+        <Checkbox label={t('privacy.marketing')} checked={consents.marketing} onChange={(v) => updateConsent({ marketing: v })} />
+        <Checkbox label={t('settings.quietHours')} checked={quietHours.enabled} onChange={(v) => setQuietHours({ ...quietHours, enabled: v })} />
+      </Card>
+      <Button variant="secondary" label={t('settings.export')} onPress={() => Alert.alert(t('common.comingSoon'))} />
+      <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={() => Alert.alert(t('settings.deleteNote'))} />
+      <Button
+        variant="secondary"
+        label={t('settings.signOut')}
+        onPress={async () => {
+          await getAuthService().signOut();
+          signOut();
+          router.replace('/');
+        }}
+        testID="sign-out"
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.sm },
+});
