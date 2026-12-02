@@ -9,16 +9,17 @@ import type {
   Payment,
   PaymentMode,
   ReceiptStatus,
+  Storefront,
   SyncState,
 } from '@/features/ledger/types';
 
-export type OutboxOp = 'upsert_customer' | 'sync_ledger_entry' | 'record_payment';
+export type OutboxOp = 'upsert_customer' | 'sync_ledger_entry' | 'record_payment' | 'upsert_storefront';
 
 export interface OutboxItem {
   seq: number;
   idempotencyKey: string;
   op: OutboxOp;
-  recordTable: 'customers' | 'entries' | 'payments';
+  recordTable: 'customers' | 'entries' | 'payments' | 'storefront';
   recordId: string;
   payload: string;
   status: 'queued' | 'failed' | 'done';
@@ -335,7 +336,7 @@ export class LedgerRepo {
   async retryFailed(): Promise<void> {
     await this.db.transaction(async () => {
       await this.db.run(`UPDATE outbox SET status='queued', next_attempt_at=NULL WHERE status='failed'`);
-      for (const t of ['customers', 'entries', 'payments'] as const) {
+      for (const t of ['customers', 'entries', 'payments', 'storefront'] as const) {
         await this.db.run(`UPDATE ${t} SET sync_state='queued' WHERE sync_state='failed'`);
       }
     });
@@ -348,7 +349,46 @@ export class LedgerRepo {
     return rows.map((r) => r.receipt_token);
   }
 
+  // ── Storefront (one per business) ─────────────────────────────────────────
+  async getStorefront(): Promise<Storefront | null> {
+    const r = await this.db.get<{
+      id: string; slug: string; published: number; display_name: string; show_materials: number; grade_codes: string; zones: string;
+      pickup_days: string; show_rates: number; rates: string; show_phone: number; phone: string | null; note: string | null;
+      sync_state: SyncState; updated_at: string;
+    }>(`SELECT * FROM storefront LIMIT 1`);
+    if (!r) return null;
+    return {
+      id: r.id, slug: r.slug, published: r.published === 1, displayName: r.display_name, showMaterials: r.show_materials === 1,
+      gradeCodes: JSON.parse(r.grade_codes) as string[], zones: JSON.parse(r.zones) as string[], pickupDays: JSON.parse(r.pickup_days) as number[],
+      showRates: r.show_rates === 1, rates: JSON.parse(r.rates) as Record<string, number>, showPhone: r.show_phone === 1, phone: r.phone,
+      note: r.note, syncState: r.sync_state, updatedAt: r.updated_at,
+    };
+  }
+
+  async saveStorefront(sf: Omit<Storefront, 'syncState' | 'updatedAt'>): Promise<void> {
+    const ts = this.iso();
+    await this.db.transaction(async () => {
+      await this.db.run(`DELETE FROM storefront WHERE id != ?`, [sf.id]);
+      await this.db.run(
+        `INSERT INTO storefront (id, slug, published, display_name, show_materials, grade_codes, zones, pickup_days, show_rates, rates,
+           show_phone, phone, note, sync_state, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?, 'queued', ?)
+         ON CONFLICT(id) DO UPDATE SET slug=excluded.slug, published=excluded.published, display_name=excluded.display_name,
+           show_materials=excluded.show_materials, grade_codes=excluded.grade_codes, zones=excluded.zones, pickup_days=excluded.pickup_days,
+           show_rates=excluded.show_rates, rates=excluded.rates, show_phone=excluded.show_phone, phone=excluded.phone, note=excluded.note,
+           sync_state='queued', updated_at=excluded.updated_at`,
+        [sf.id, sf.slug, sf.published ? 1 : 0, sf.displayName.trim(), sf.showMaterials ? 1 : 0, JSON.stringify(sf.gradeCodes),
+          JSON.stringify(sf.zones), JSON.stringify(sf.pickupDays), sf.showRates ? 1 : 0, JSON.stringify(sf.rates), sf.showPhone ? 1 : 0,
+          sf.phone, sf.note, ts],
+      );
+      await this.enqueue('upsert_storefront', 'storefront', sf.id, {
+        slug: sf.slug, published: sf.published, display_name: sf.displayName.trim(), show_materials: sf.showMaterials,
+        grade_codes: sf.gradeCodes, zones: sf.zones, pickup_days: sf.pickupDays, show_rates: sf.showRates, rates: sf.rates,
+        show_phone: sf.showPhone, phone: sf.phone, note: sf.note,
+      });
+    });
+  }
+
   async wipe(): Promise<void> {
-    await this.db.exec(`DELETE FROM outbox; DELETE FROM payments; DELETE FROM entries; DELETE FROM customers;`);
+    await this.db.exec(`DELETE FROM outbox; DELETE FROM payments; DELETE FROM entries; DELETE FROM customers; DELETE FROM storefront;`);
   }
 }

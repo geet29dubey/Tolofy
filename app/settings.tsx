@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button, Card, Checkbox, Chip, LanguageToggle, Screen } from '@/components/ui';
 import { saveConsents } from '@/api/onboarding';
+import { getSupabase } from '@/api/supabase';
 import { getAuthService } from '@/features/auth/authService';
 import { getLocalDb } from '@/db';
 import { loadSampleData } from '@/db/sample';
@@ -28,6 +29,22 @@ export default function SettingsScreen() {
     await loadSampleData(repo);
     await qc.invalidateQueries({ queryKey: LEDGER_KEY });
     Alert.alert(t('settings.sampleLoaded'));
+  };
+
+  const requestDeletion = () => {
+    Alert.alert(t('exportData.deleteTitle'), t('exportData.deleteConfirm'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('settings.delete'),
+        style: 'destructive',
+        onPress: async () => {
+          const sb = getSupabase();
+          if (!sb) return Alert.alert(t('exportData.deleteOffline'));
+          const { error } = await sb.rpc('request_account_deletion');
+          Alert.alert(error ? t('exportData.deleteOffline') : t('exportData.deleteRequested'));
+        },
+      },
+    ]);
   };
 
   const doSignOut = async () => {
@@ -74,8 +91,8 @@ export default function SettingsScreen() {
         <Checkbox label={t('privacy.marketing')} checked={consents.marketing} onChange={(v) => updateConsent({ marketing: v })} />
         <Checkbox label={t('settings.quietHours')} checked={quietHours.enabled} onChange={(v) => setQuietHours({ ...quietHours, enabled: v })} />
       </Card>
-      <Button variant="secondary" label={t('settings.export')} onPress={() => Alert.alert(t('common.comingSoon'))} />
-      <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={() => Alert.alert(t('settings.deleteNote'))} />
+      <Button variant="secondary" icon="download" label={t('settings.export')} onPress={() => router.push('/export')} testID="open-export" />
+      <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={requestDeletion} testID="request-delete" />
       {__DEV__ || config.devAuth ? (
         <Button variant="secondary" label={t('settings.loadSample')} onPress={loadSample} testID="load-sample" />
       ) : null}

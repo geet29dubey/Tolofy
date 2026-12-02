@@ -69,6 +69,25 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX outbox_status_idx ON outbox (status, seq);
   `,
+  `
+  CREATE TABLE storefront (
+    id TEXT PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    published INTEGER NOT NULL DEFAULT 0,
+    display_name TEXT NOT NULL,
+    show_materials INTEGER NOT NULL DEFAULT 1,
+    grade_codes TEXT NOT NULL DEFAULT '[]',
+    zones TEXT NOT NULL DEFAULT '[]',
+    pickup_days TEXT NOT NULL DEFAULT '[]',
+    show_rates INTEGER NOT NULL DEFAULT 0,
+    rates TEXT NOT NULL DEFAULT '{}',
+    show_phone INTEGER NOT NULL DEFAULT 0,
+    phone TEXT,
+    note TEXT,
+    sync_state TEXT NOT NULL DEFAULT 'queued',
+    updated_at TEXT NOT NULL
+  );
+  `,
 ];
 
 export async function migrate(db: SqlDriver): Promise<void> {

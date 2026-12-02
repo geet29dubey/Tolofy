@@ -47,7 +47,18 @@
       "expo-secure-store",
       "expo-asset",
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Tolofy uses the microphone so you can speak ledger entries. / आवाज़ से एंट्री के लिए Tolofy माइक्रोफ़ोन इस्तेमाल करता है।",
+          "speechRecognitionPermission": "Tolofy turns your spoken entry into text. You always check it before saving. / आपकी बोली गई एंट्री लिखी जाती है; सेव करने से पहले आप जाँचते हैं।",
+          "androidSpeechServicePackages": [
+            "com.google.android.googlequicksearchbox",
+            "com.google.android.as"
+          ]
+        }
+      ]
     ]
   }
 }

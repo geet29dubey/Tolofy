@@ -59,6 +59,7 @@ export default function HomeTab() {
         <BilingualLabel i18nKey="home.poolInvites" variant="title" />
         <AppText variant="secondary">0</AppText>
       </Card>
+      <Button variant="secondary" icon="mic" label={t('voice.title')} onPress={() => router.push('/ledger/voice')} testID="home-voice" />
       <View style={styles.row}>
         <View style={styles.flex}>
           <Button label={t('ledger.buy')} subLabel={t('ledger.buy', { lng: other })} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'buy' } })} testID="home-buy" />

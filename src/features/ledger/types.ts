@@ -65,3 +65,22 @@ export interface Customer {
   syncState: SyncState;
   createdAt: string;
 }
+
+/** Public QR storefront. Everything beyond the name is opt-in. */
+export interface Storefront {
+  id: string;
+  slug: string;
+  published: boolean;
+  displayName: string;
+  showMaterials: boolean;
+  gradeCodes: string[];
+  zones: string[];
+  pickupDays: number[]; // 0 = Sunday
+  showRates: boolean;
+  rates: Record<string, number>; // grade code → paise per kg
+  showPhone: boolean;
+  phone: string | null;
+  note: string | null;
+  syncState: SyncState;
+  updatedAt: string;
+}

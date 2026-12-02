@@ -25,7 +25,9 @@ app/                    routes (Expo Router)
   index.tsx             splash + onboarding gate
   onboarding/           language → phone → otp → privacy → roles → profile → intro
   (tabs)/               Home · Hisaab · Stock · Market · Profile (+ Pools · Reconcile · Dues · Reports for Trader)
-  ledger/               new entry (buy/sell/correct), entry detail + receipt + payments
+  ledger/               new entry (buy/sell/correct), voice entry, entry detail + receipt + payments
+  storefront.tsx        QR storefront editor; s/[slug].tsx is the public page
+  export.tsx            ledger CSV / PDF and full JSON data download
   dues.tsx, customers/  dues ageing, private customer list
   r/[token].tsx         public receipt page for the counterparty (confirm / raise an issue)
   settings.tsx, about.tsx
@@ -34,7 +36,7 @@ src/
   i18n/                 hi + en resources (Hindi marked // i18n-review)
   components/ui/        UI kit (Button, Card, AmountText, WeightText, StatusChip, BilingualLabel,
                         MaterialPicker, NumberPad, EmptyState, OfflineBanner, SyncBadge, …)
-  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts
+  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export
   db/                   on-device SQLite schema, repository, outbox sync engine, sample data
   api/                  Supabase client and RPC wrappers
   stores/               Zustand stores
@@ -119,12 +121,25 @@ The Jest suite runs the on-device repository and sync engine against real SQLite
 - Body text is at least 16 sp; weight and amount figures use Outfit 700 at 18–40 sp.
 - Copy tests block "vendor", "guaranteed best price", "save the planet" and EPR claims.
 
+## Voice entry
+
+Hold the mic and say the entry the way you would to a helper: *"Ramesh se 38 kilo gatta 9 rupaye"*, *"रमेश से साढ़े अड़तीस किलो गत्ता नौ रुपये"*, *"Verma ko do quintal akhbaar 16 rupaye kilo udhaar"*.
+
+- Speech-to-text sits behind `SpeechProvider` (`src/features/voice/speech.ts`). Today it uses `expo-speech-recognition` with `hi-IN` (the Android/iOS recogniser, or the Web Speech API on web); a server STT endpoint can replace it without touching screens.
+- `parseVoiceEntry` (`src/features/voice/parse.ts`) turns the sentence into a draft: *se* = bought from, *ko* = sold to; kilo/quintal/ton; Hindi number words including *saadhe*, *sava*, *paune*, *dedh*, *dhai*, *sau*; Devanagari digits; material and payment words. It never guesses: anything it did not hear is listed as missing.
+- The draft is shown on an editable confirmation card. Nothing is saved until the user taps **Yes, save**, and Save stays disabled while a field is missing. "Type instead" works when there is no mic or permission.
+- Voice needs a development build (`npx expo run:android`); it is not in Expo Go.
+
 ## How offline sync works
 
 1. Every write (customer, ledger entry, payment) goes into on-device SQLite **and** an `outbox` row in the same transaction. The entry's own UUID is its idempotency key.
 2. The sync engine drains the outbox in order when the app opens, comes to the foreground, saves something, or the network returns. Network errors back off (5 s doubling to 30 min); data errors mark the record **Sync failed** with a retry button.
 3. On the server each RPC (`sync_ledger_entry`, `record_payment`, `upsert_customer`) is idempotent and atomic: entry, deductions, stock movement, dues obligation and receipt are written together or not at all.
 4. Corrections never overwrite. A correction is a new version that supersedes the old one; stock reverses the old movement; payments stay attached; the receipt goes back to *Private record* until the other side confirms again.
+
+## QR storefront
+
+A public page at `/s/<slug>` with the business name and, only if the owner switches them on, materials, service areas, pickup days, rates and phone number. Rates are off by default and turning them off deletes them from the server. Unpublishing hides the page. Visitors can save the collector as "My Kabadiwala" on their phone; no account or fee.
 
 ## Logo
 
@@ -136,8 +151,8 @@ The Jest suite runs the on-device repository and sync engine against real SQLite
 |---|---|
 | 1. Foundation: project, theme, fonts, i18n, UI kit, navigation, migrations + RLS, OTP auth, consents, roles | **Done** |
 | 2. Collector core: ledger, stock, dues, receipts, customers, offline sync, FastAPI service | **Done** |
-| 3. Voice entry, QR storefront, export | Next |
-| 4. Market: requirements, offers, matching, pool invitations | |
+| 3. Voice entry, QR storefront, export | **Done** |
+| 4. Market: requirements, offers, matching, pool invitations | Next |
 | 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | |
 | 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | |
 | 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | |

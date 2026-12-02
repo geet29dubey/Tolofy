@@ -19,6 +19,7 @@ import { entryTotals } from '@/features/ledger/compute';
 import { useAddEntry, useLedger, useUpsertCustomer } from '@/features/ledger/hooks';
 import { DEDUCTION_REASONS, type Channel, type DeductionReason, type Direction, type PaymentMode } from '@/features/ledger/types';
 import { tDynamic } from '@/i18n/dynamic';
+import type { EditableDraft } from '@/features/voice/VoiceConfirmCard';
 import { normaliseIndianMobile } from '@/lib/format';
 import { space, useTheme } from '@/theme';
 
@@ -29,28 +30,40 @@ const MODES: PaymentMode[] = ['cash', 'upi', 'credit'];
 const CHANNELS: Channel[] = ['walk_in', 'phone', 'whatsapp'];
 const NEW = '__new__';
 
+/** Draft handed over from the voice confirmation card. */
+function parsePrefill(raw: string | undefined): EditableDraft | null {
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as EditableDraft;
+  } catch {
+    return null;
+  }
+}
+
 const toTenths = (s: string) => Math.round(Number(s || 0) * 10);
 const toPaise = (s: string) => Math.round(Number(s || 0) * 100);
 
 export default function NewEntryScreen() {
   const { t } = useTranslation();
   const p = useTheme();
-  const params = useLocalSearchParams<{ direction?: Direction; correct?: string }>();
+  const params = useLocalSearchParams<{ direction?: Direction; correct?: string; prefill?: string }>();
+  const prefill = parsePrefill(params.prefill);
   const { all, customers } = useLedger();
   const original = params.correct ? all.find((e) => e.id === params.correct) : undefined;
   const direction: Direction = original?.direction ?? (params.direction === 'sell' ? 'sell' : 'buy');
 
   const [customerId, setCustomerId] = useState<string>(original?.customerId ?? NEW);
-  const [name, setName] = useState(original && !original.customerId ? original.counterpartyName : '');
+  const [name, setName] = useState(original && !original.customerId ? original.counterpartyName : (prefill?.name ?? ''));
   const [phone, setPhone] = useState(original?.counterpartyPhone?.replace('+91', '') ?? '');
-  const [grade, setGrade] = useState<string[]>(original ? [original.gradeCode] : []);
-  const [weight, setWeight] = useState(original ? String(original.weightTenths / 10) : '');
-  const [rate, setRate] = useState(original ? String(original.ratePaise / 100) : '');
+  const [grade, setGrade] = useState<string[]>(original ? [original.gradeCode] : prefill?.gradeCode ? [prefill.gradeCode] : []);
+  const [weight, setWeight] = useState(original ? String(original.weightTenths / 10) : (prefill?.weight ?? ''));
+  const [rate, setRate] = useState(original ? String(original.ratePaise / 100) : (prefill?.rate ?? ''));
   const [deds, setDeds] = useState<DraftDeduction[]>(
-    original?.deductions.map((d) => ({ ...d, value: String(d.kind === 'weight' ? d.value / 10 : d.value / 100) })) ?? [],
+    (original?.deductions ?? prefill?.deductions ?? []).map((d) => ({ ...d, value: String(d.kind === 'weight' ? d.value / 10 : d.value / 100) })),
   );
-  const [mode, setMode] = useState<PaymentMode>(original?.paymentMode ?? 'cash');
-  const [paid, setPaid] = useState<string | null>(original ? String(original.paidPaise / 100) : null); // null = follow net
+  const initialMode = original?.paymentMode ?? prefill?.paymentMode ?? 'cash';
+  const [mode, setMode] = useState<PaymentMode>(initialMode);
+  const [paid, setPaid] = useState<string | null>(original ? String(original.paidPaise / 100) : initialMode === 'credit' ? '0' : null); // null = follow net
   const [paymentRef, setPaymentRef] = useState(original?.paymentRef ?? '');
   const [channel, setChannel] = useState<Channel>(original?.channel ?? 'walk_in');
   const [pad, setPad] = useState<PadTarget>('weight');

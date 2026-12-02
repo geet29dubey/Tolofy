@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { radius, space, TOUCH_TARGET, useTheme } from '@/theme';
 import { AppText } from './AppText';
 
@@ -6,6 +7,7 @@ interface Props {
   label: string;
   /** Optional second-language line shown under the label. */
   subLabel?: string;
+  icon?: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
   variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
@@ -14,7 +16,7 @@ interface Props {
   testID?: string;
 }
 
-export function Button({ label, subLabel, onPress, variant = 'primary', disabled, loading, accessibilityHint, testID }: Props) {
+export function Button({ label, subLabel, icon, onPress, variant = 'primary', disabled, loading, accessibilityHint, testID }: Props) {
   const p = useTheme();
   const fill = variant === 'primary' ? p.primary : variant === 'danger' ? p.error : 'transparent';
   const fg = variant === 'primary' ? p.onPrimary : variant === 'danger' ? p.onError : p.primary;
@@ -41,7 +43,10 @@ export function Button({ label, subLabel, onPress, variant = 'primary', disabled
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.labels}>
-          <AppText variant="bodyStrong" color={fg} align="center">{label}</AppText>
+          <View style={styles.main}>
+            {icon ? <Ionicons name={icon} size={22} color={fg} accessibilityElementsHidden /> : null}
+            <AppText variant="bodyStrong" color={fg} align="center">{label}</AppText>
+          </View>
           {subLabel ? <AppText variant="bodyStrong" color={fg} align="center">{subLabel}</AppText> : null}
         </View>
       )}
@@ -60,4 +65,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   labels: { alignItems: 'center' },
+  main: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

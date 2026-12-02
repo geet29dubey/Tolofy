@@ -34,7 +34,12 @@ export default function HisaabTab() {
         </View>
       }
     >
-      <BilingualLabel i18nKey="tabs.hisaab" variant="heading" />
+      <View style={styles.titleRow}>
+        <BilingualLabel i18nKey="tabs.hisaab" variant="heading" />
+        <View style={styles.speak}>
+          <Button variant="secondary" icon="mic" label={t('voice.open')} onPress={() => router.push('/ledger/voice')} testID="open-voice" />
+        </View>
+      </View>
       <SyncStatus />
       <ChoiceRow options={['all', 'buy', 'sell'] as const} value={filter} onChange={setFilter} label={(f) => t(`ledger.${f}`)} testIDPrefix="filter" />
       {!isLoading && shown.length === 0 ? (
@@ -52,6 +57,8 @@ export default function HisaabTab() {
 
 const styles = StyleSheet.create({
   footer: { flexDirection: 'row', gap: space.md },
+  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
+  speak: { minWidth: 120 },
   flex: { flex: 1 },
   list: { gap: space.sm },
 });
