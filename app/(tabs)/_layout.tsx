@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppHeader } from '@/components/ui';
 import { visibleTabs, type TabKey } from '@/features/access/tabs';
+import { useBackgroundSync } from '@/features/ledger/hooks';
 import { useNextOnboardingRoute } from '@/features/onboarding/useOnboardingStep';
 import { useSessionStore } from '@/stores/session';
 import { fonts, useTheme } from '@/theme';
@@ -29,6 +30,7 @@ export default function TabsLayout() {
   const entitlements = useSessionStore((s) => s.entitlements);
   const next = useNextOnboardingRoute();
   const visible = new Set(visibleTabs({ roles, entitlements }));
+  useBackgroundSync();
 
   // Guard: an unfinished onboarding always resumes where it stopped.
   useEffect(() => {

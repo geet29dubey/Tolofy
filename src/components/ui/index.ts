@@ -17,3 +17,5 @@ export * from './StatusChip';
 export * from './SyncBadge';
 export * from './TextField';
 export * from './WeightText';
+export * from './ChoiceRow';
+export * from './PadField';

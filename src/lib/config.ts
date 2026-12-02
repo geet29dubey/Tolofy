@@ -7,6 +7,8 @@ export const config = {
   supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
   supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
   apiBaseUrl: process.env.EXPO_PUBLIC_API_BASE_URL ?? '',
+  /** Where the web build (public receipt links, storefronts) is hosted. */
+  webBaseUrl: process.env.EXPO_PUBLIC_WEB_BASE_URL ?? 'https://tolofy.app',
   /** Tolofy Home (households) — Chapter II, off at launch. */
   FEATURE_HOME: process.env.EXPO_PUBLIC_FEATURE_HOME === 'true',
   /** Lets the app run without a backend in development, using OTP 123456. */

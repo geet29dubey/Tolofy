@@ -1,56 +1,78 @@
 import { StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { AmountText, AppText, BilingualLabel, Card, EmptyState, Screen, WeightText } from '@/components/ui';
+import { AmountText, AppText, BilingualLabel, Button, Card, EmptyState, Screen, WeightText } from '@/components/ui';
+import { gradeLabel } from '@/features/catalogue/labels';
+import { useLedger } from '@/features/ledger/hooks';
+import { SyncStatus } from '@/features/ledger/SyncStatus';
+import { formatKg } from '@/lib/format';
 import { useSessionStore } from '@/stores/session';
 import { space } from '@/theme';
 
-/**
- * Phase 1 dashboard shell. Figures are read from the local ledger in Phase 2;
- * until then they show zero rather than invented numbers.
- */
 export default function HomeTab() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const other = i18n.language === 'en' ? 'hi' : 'en';
   const name = useSessionStore((s) => s.profile?.name ?? '');
+  const { today, duesSummary, stock } = useLedger();
+  const topStock = stock.filter((s) => s.onHandTenths > 0).slice(0, 4);
+
   return (
     <Screen topInset={false}>
       <AppText variant="heading">{t('home.greeting', { name })}</AppText>
+      <SyncStatus />
       <View style={styles.row}>
-        <Stat labelKey="home.todayBuys" kg={0} amount={0} />
-        <Stat labelKey="home.todaySales" kg={0} amount={0} />
+        <Card style={styles.flex} testID="today-buys">
+          <BilingualLabel i18nKey="home.todayBuys" variant="bodyStrong" />
+          <WeightText kg={today.buy.tenths / 10} size="md" />
+          <AmountText value={today.buy.paise / 100} size="md" />
+        </Card>
+        <Card style={styles.flex} testID="today-sales">
+          <BilingualLabel i18nKey="home.todaySales" variant="bodyStrong" />
+          <WeightText kg={today.sell.tenths / 10} size="md" />
+          <AmountText value={today.sell.paise / 100} size="md" />
+        </Card>
       </View>
       <View style={styles.row}>
-        <Card style={styles.flex}>
+        <Card style={styles.flex} onPress={() => router.push('/dues')} accessibilityLabel={t('home.toReceive')} testID="home-receive">
           <BilingualLabel i18nKey="home.toReceive" variant="bodyStrong" />
-          <AmountText value={0} size="md" />
+          <AmountText value={duesSummary.receive.total / 100} size="md" />
         </Card>
-        <Card style={styles.flex}>
+        <Card style={styles.flex} onPress={() => router.push('/dues')} accessibilityLabel={t('home.toPay')} testID="home-pay">
           <BilingualLabel i18nKey="home.toPay" variant="bodyStrong" />
-          <AmountText value={0} size="md" />
+          <AmountText value={duesSummary.pay.total / 100} size="md" />
         </Card>
       </View>
-      <Card>
+      <Card onPress={() => router.push('/stock')} accessibilityLabel={t('home.stockOnHand')}>
         <BilingualLabel i18nKey="home.stockOnHand" variant="title" />
-        <EmptyState icon="cube-outline" title={t('home.noEntries')} />
+        {topStock.length === 0 ? (
+          <EmptyState icon="cube-outline" title={t('home.noEntries')} />
+        ) : (
+          topStock.map((s) => (
+            <View key={s.gradeCode} style={styles.stockRow}>
+              <AppText>{gradeLabel(t, s.gradeCode)}</AppText>
+              <AppText variant="bodyStrong">{formatKg(s.onHandTenths / 10)}</AppText>
+            </View>
+          ))
+        )}
       </Card>
       <Card>
         <BilingualLabel i18nKey="home.poolInvites" variant="title" />
         <AppText variant="secondary">0</AppText>
       </Card>
+      <View style={styles.row}>
+        <View style={styles.flex}>
+          <Button label={t('ledger.buy')} subLabel={t('ledger.buy', { lng: other })} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'buy' } })} testID="home-buy" />
+        </View>
+        <View style={styles.flex}>
+          <Button label={t('ledger.sell')} subLabel={t('ledger.sell', { lng: other })} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'sell' } })} testID="home-sell" />
+        </View>
+      </View>
     </Screen>
-  );
-}
-
-function Stat({ labelKey, kg, amount }: { labelKey: 'home.todayBuys' | 'home.todaySales'; kg: number; amount: number }) {
-  return (
-    <Card style={styles.flex}>
-      <BilingualLabel i18nKey={labelKey} variant="bodyStrong" />
-      <WeightText kg={kg} size="md" />
-      <AmountText value={amount} size="md" />
-    </Card>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: space.md },
   flex: { flex: 1, gap: space.xs },
+  stockRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: space.xs },
 });

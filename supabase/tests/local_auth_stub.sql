@@ -13,3 +13,6 @@ $$;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
+-- Local-only field encryption key (on Supabase, use Vault secret 'field_encryption_key').
+alter database postgres set app.field_key = 'local-test-key-not-secret';
+select set_config('app.field_key', 'local-test-key-not-secret', false) is not null as key_set \g /dev/null

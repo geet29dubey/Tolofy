@@ -19,6 +19,8 @@ export default function ProfileTab() {
           <AppText>{roles.map((r) => t(`roles.${r}`)).join(' · ')}</AppText>
         </View>
       </Card>
+      <Button variant="secondary" label={t('settings.customers')} onPress={() => router.push('/customers')} testID="open-customers" />
+      <Button variant="secondary" label={t('settings.dues')} onPress={() => router.push('/dues')} testID="open-dues" />
       <Button variant="secondary" label={t('settings.title')} onPress={() => router.push('/settings')} testID="open-settings" />
       <Button variant="secondary" label={t('settings.about')} onPress={() => router.push('/about')} testID="open-about" />
     </Screen>

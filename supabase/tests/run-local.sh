@@ -19,7 +19,8 @@ PSQL=("${RUNAS[@]}" "$PGBIN/psql" -h "$WORK" -p "$PORT" -U postgres -d postgres 
 "${PSQL[@]}" -f "$ROOT/supabase/tests/local_auth_stub.sql"
 for f in "$ROOT"/supabase/migrations/*.sql; do echo "migrate $(basename "$f")"; "${PSQL[@]}" -f "$f"; done
 "${PSQL[@]}" -f "$ROOT/supabase/seed.sql"
-for f in "$ROOT"/supabase/tests/*_test.sql "$ROOT"/supabase/tests/rls_*.sql; do
+"${PSQL[@]}" -f "$ROOT/supabase/tests/_helpers.sql"
+for f in "$ROOT"/supabase/tests/rls_*.sql; do
   [ -e "$f" ] || continue
   echo "test $(basename "$f")"; "${PSQL[@]}" -f "$f" 2>&1 | sed -n "s/^psql:[^ ]* NOTICE:  /  /p; /PASSED/p; /ERROR/p; /FAIL/p"
 done

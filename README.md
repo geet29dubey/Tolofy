@@ -12,7 +12,8 @@ Bilingual (Hindi + English), offline-first, built for low-end Android.
 |---|---|
 | App | Expo SDK 58, React Native 0.88, TypeScript (strict), Expo Router |
 | State | TanStack Query (server), Zustand (UI, persisted to AsyncStorage) |
-| Backend | Supabase (Postgres, phone OTP, Storage, RLS). FastAPI for transactional APIs arrives in Phase 2 |
+| Offline | expo-sqlite on the phone + an outbox queue with idempotency keys; syncs on reconnect and app focus |
+| Backend | Supabase (Postgres, phone OTP, Storage, RLS, atomic RPCs) + FastAPI (`backend/`) for transactional APIs |
 | i18n | i18next + react-i18next, `src/i18n/{hi,en}.ts`, typed keys |
 | Forms | react-hook-form + zod |
 | Tests | Jest + React Native Testing Library; SQL RLS tests on a throwaway Postgres |
@@ -24,16 +25,21 @@ app/                    routes (Expo Router)
   index.tsx             splash + onboarding gate
   onboarding/           language → phone → otp → privacy → roles → profile → intro
   (tabs)/               Home · Hisaab · Stock · Market · Profile (+ Pools · Reconcile · Dues · Reports for Trader)
+  ledger/               new entry (buy/sell/correct), entry detail + receipt + payments
+  dues.tsx, customers/  dues ageing, private customer list
+  r/[token].tsx         public receipt page for the counterparty (confirm / raise an issue)
   settings.tsx, about.tsx
 src/
   theme/                colour tokens (colors.ts), light/dark palettes, type scale
   i18n/                 hi + en resources (Hindi marked // i18n-review)
   components/ui/        UI kit (Button, Card, AmountText, WeightText, StatusChip, BilingualLabel,
                         MaterialPicker, NumberPad, EmptyState, OfflineBanner, SyncBadge, …)
-  features/             access rules, auth, catalogue, onboarding
+  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts
+  db/                   on-device SQLite schema, repository, outbox sync engine, sample data
   api/                  Supabase client and RPC wrappers
   stores/               Zustand stores
   lib/                  Indian number/date formatting, config
+backend/                FastAPI service: JWT auth, idempotency, state machines (pytest)
 supabase/
   migrations/           schema + RLS + RPCs
   seed.sql              catalogue v1 and plans (prices live here, not in code)
@@ -60,7 +66,7 @@ With `EXPO_PUBLIC_DEV_AUTH=true` and no Supabase URL, the app runs fully offline
 npx expo start
 ```
 
-Press `a` for Android or `w` for web. Native modules (e.g. voice entry in Phase 3) will need a development build: `npx expo run:android` or `npx eas-cli@latest build --profile development`.
+Press `a` for Android or `w` for web. On web, the on-device database (expo-sqlite) needs cross-origin isolation; `metro.config.js` sets the headers for the dev server, and `npm run serve:web` serves an exported build (`npm run export:web`) with them. Native modules (e.g. voice entry in Phase 3) will need a development build: `npx expo run:android` or `npx eas-cli@latest build --profile development`.
 
 ## Database
 
@@ -75,6 +81,8 @@ supabase db reset
 ```
 
 `db reset` applies `supabase/migrations/*` and then `supabase/seed.sql`. For a hosted project, link it and run `supabase db push`, then turn on **Phone** auth with an SMS provider in the Supabase dashboard.
+
+Customer and counterparty phone numbers are encrypted in the database. Create a Vault secret named `field_encryption_key` (Supabase dashboard → Vault) before the first entry syncs.
 
 ## Tests
 
@@ -94,7 +102,13 @@ npm test
 npm run test:rls
 ```
 
-`test:rls` starts a throwaway Postgres (needs `initdb`/`pg_ctl`/`psql` 15+, no Docker), applies a small stand-in for Supabase's `auth` schema, then all migrations and the seed, and runs `supabase/tests/rls_cross_tenant.sql`. It checks that user A can never read or change B's organisation, roles, capabilities, consents or entitlements, that workers cannot edit the org, that anon gets nothing, and that every public table has RLS on.
+```bash
+cd backend && .venv/bin/pytest
+```
+
+`test:rls` starts a throwaway Postgres (needs `initdb`/`pg_ctl`/`psql` 15+, no Docker), applies a small stand-in for Supabase's `auth` schema, then all migrations and the seed, and runs `supabase/tests/rls_*.sql`. They check that one business can never read or change another's organisation, customers, ledger, rates, stock, dues, payments or receipts; that the ledger is written only through the RPCs; that replays and corrections behave; that phone numbers are encrypted; and that the public receipt link exposes only what is printed on the receipt.
+
+The Jest suite runs the on-device repository and sync engine against real SQLite (`node:sqlite`), including offline backoff, permanent failures and replay with the same idempotency key.
 
 ## Brand rules in code
 
@@ -105,6 +119,13 @@ npm run test:rls
 - Body text is at least 16 sp; weight and amount figures use Outfit 700 at 18–40 sp.
 - Copy tests block "vendor", "guaranteed best price", "save the planet" and EPR claims.
 
+## How offline sync works
+
+1. Every write (customer, ledger entry, payment) goes into on-device SQLite **and** an `outbox` row in the same transaction. The entry's own UUID is its idempotency key.
+2. The sync engine drains the outbox in order when the app opens, comes to the foreground, saves something, or the network returns. Network errors back off (5 s doubling to 30 min); data errors mark the record **Sync failed** with a retry button.
+3. On the server each RPC (`sync_ledger_entry`, `record_payment`, `upsert_customer`) is idempotent and atomic: entry, deductions, stock movement, dues obligation and receipt are written together or not at all.
+4. Corrections never overwrite. A correction is a new version that supersedes the old one; stock reverses the old movement; payments stay attached; the receipt goes back to *Private record* until the other side confirms again.
+
 ## Logo
 
 `assets/brand/tolofy-logo.png` and the app icons are **placeholders** drawn to the brief (scale, green arrows, copper pans). Replace `assets/brand/tolofy-logo.png` with the real file and regenerate `assets/icon.png`, `assets/android-icon-*.png`, `assets/splash-icon.png` and `assets/favicon.png` from it on a cream (`#FBF7F0`) background.
@@ -114,8 +135,8 @@ npm run test:rls
 | Phase | Status |
 |---|---|
 | 1. Foundation: project, theme, fonts, i18n, UI kit, navigation, migrations + RLS, OTP auth, consents, roles | **Done** |
-| 2. Collector core: ledger, stock, dues, receipts, customers, offline sync, FastAPI service | Next |
-| 3. Voice entry, QR storefront, export | |
+| 2. Collector core: ledger, stock, dues, receipts, customers, offline sync, FastAPI service | **Done** |
+| 3. Voice entry, QR storefront, export | Next |
 | 4. Market: requirements, offers, matching, pool invitations | |
 | 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | |
 | 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | |

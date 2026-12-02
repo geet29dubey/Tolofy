@@ -45,7 +45,9 @@
       ],
       "expo-localization",
       "expo-secure-store",
-      "expo-asset"
+      "expo-asset",
+      "expo-sqlite",
+      "expo-sharing"
     ]
   }
 }

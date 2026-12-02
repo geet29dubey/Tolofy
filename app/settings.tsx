@@ -1,9 +1,14 @@
 import { Alert, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button, Card, Checkbox, Chip, LanguageToggle, Screen } from '@/components/ui';
 import { saveConsents } from '@/api/onboarding';
 import { getAuthService } from '@/features/auth/authService';
+import { getLocalDb } from '@/db';
+import { loadSampleData } from '@/db/sample';
+import { LEDGER_KEY } from '@/features/ledger/hooks';
+import { config } from '@/lib/config';
 import { useSessionStore } from '@/stores/session';
 import { useSettingsStore, type ThemeMode } from '@/stores/settings';
 import { space, useTheme } from '@/theme';
@@ -16,6 +21,29 @@ export default function SettingsScreen() {
   const p = useTheme();
   const { themeMode, setThemeMode, quietHours, setQuietHours } = useSettingsStore();
   const { consents, setConsents, signOut } = useSessionStore();
+  const qc = useQueryClient();
+
+  const loadSample = async () => {
+    const { repo } = await getLocalDb();
+    await loadSampleData(repo);
+    await qc.invalidateQueries({ queryKey: LEDGER_KEY });
+    Alert.alert(t('settings.sampleLoaded'));
+  };
+
+  const doSignOut = async () => {
+    const { repo } = await getLocalDb();
+    const pending = await repo.outboxCounts();
+    // Never drop entries that have not reached the server yet.
+    if (pending.queued + pending.failed > 0) {
+      Alert.alert(t('sync.waiting', { n: pending.queued + pending.failed }));
+      return;
+    }
+    await getAuthService().signOut();
+    await repo.wipe();
+    qc.clear();
+    signOut();
+    router.replace('/');
+  };
 
   const updateConsent = (patch: Partial<typeof consents>) => {
     const next = { ...consents, ...patch };
@@ -48,16 +76,10 @@ export default function SettingsScreen() {
       </Card>
       <Button variant="secondary" label={t('settings.export')} onPress={() => Alert.alert(t('common.comingSoon'))} />
       <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={() => Alert.alert(t('settings.deleteNote'))} />
-      <Button
-        variant="secondary"
-        label={t('settings.signOut')}
-        onPress={async () => {
-          await getAuthService().signOut();
-          signOut();
-          router.replace('/');
-        }}
-        testID="sign-out"
-      />
+      {__DEV__ || config.devAuth ? (
+        <Button variant="secondary" label={t('settings.loadSample')} onPress={loadSample} testID="load-sample" />
+      ) : null}
+      <Button variant="secondary" label={t('settings.signOut')} onPress={doSignOut} testID="sign-out" />
     </Screen>
   );
 }

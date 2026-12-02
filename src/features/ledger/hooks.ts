@@ -1,0 +1,125 @@
+import { useCallback, useEffect, useMemo } from 'react';
+import { AppState } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getLocalDb } from '@/db';
+import type { NewEntryInput } from '@/db/repo';
+import { computeDues, summariseDues } from '@/features/dues/compute';
+import { stockByGrade } from '@/features/stock/compute';
+import { currentEntries } from './compute';
+import { todaySummary } from './today';
+import type { Customer, LedgerEntry, Payment } from './types';
+
+export const LEDGER_KEY = ['ledger'] as const;
+
+interface LedgerSnapshot {
+  all: LedgerEntry[]; // every version
+  payments: Payment[];
+  customers: Customer[];
+  outbox: { queued: number; failed: number };
+  syncEnabled: boolean;
+}
+
+async function loadSnapshot(): Promise<LedgerSnapshot> {
+  const { repo, sync } = await getLocalDb();
+  const [all, payments, customers, outbox] = await Promise.all([
+    repo.listEntries({ includeHistory: true }),
+    repo.listPayments(),
+    repo.listCustomers(),
+    repo.outboxCounts(),
+  ]);
+  return { all, payments, customers, outbox, syncEnabled: sync.enabled };
+}
+
+/** One local read feeds every collector screen; derived views are memoised. */
+export function useLedger() {
+  const q = useQuery({ queryKey: LEDGER_KEY, queryFn: loadSnapshot, networkMode: 'always', staleTime: Infinity });
+  const derived = useMemo(() => {
+    const all = q.data?.all ?? [];
+    const payments = q.data?.payments ?? [];
+    const entries = currentEntries(all);
+    const dues = computeDues(all, payments);
+    return {
+      entries,
+      all,
+      payments,
+      customers: q.data?.customers ?? [],
+      outbox: q.data?.outbox ?? { queued: 0, failed: 0 },
+      syncEnabled: q.data?.syncEnabled ?? false,
+      stock: stockByGrade(all),
+      dues,
+      duesSummary: summariseDues(dues),
+      today: todaySummary(all),
+    };
+  }, [q.data]);
+  return { ...q, ...derived };
+}
+
+export function useSyncNow() {
+  const qc = useQueryClient();
+  return useCallback(async () => {
+    const { sync } = await getLocalDb();
+    const r = await sync.sync();
+    // Refresh even when nothing was pushed: receipt confirmations may have been pulled.
+    if (sync.enabled) await qc.invalidateQueries({ queryKey: LEDGER_KEY });
+    return r;
+  }, [qc]);
+}
+
+/** Syncs when the network comes back and when the app returns to the foreground. */
+export function useBackgroundSync() {
+  const syncNow = useSyncNow();
+  useEffect(() => {
+    let wasOnline = true;
+    const offNet = NetInfo.addEventListener((s) => {
+      const online = s.isConnected !== false && s.isInternetReachable !== false;
+      if (online && !wasOnline) void syncNow().catch(() => undefined);
+      wasOnline = online;
+    });
+    const offApp = AppState.addEventListener('change', (st) => {
+      if (st === 'active') void syncNow().catch(() => undefined);
+    });
+    void syncNow().catch(() => undefined);
+    return () => {
+      offNet();
+      offApp.remove();
+    };
+  }, [syncNow]);
+}
+
+function useLedgerMutation<TVars, TResult>(fn: (vars: TVars) => Promise<TResult>) {
+  const qc = useQueryClient();
+  const syncNow = useSyncNow();
+  return useMutation({
+    mutationFn: fn,
+    networkMode: 'always', // local writes never wait for the network
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: LEDGER_KEY });
+      void syncNow().catch(() => undefined);
+    },
+  });
+}
+
+export const useAddEntry = () =>
+  useLedgerMutation(async (v: { input: NewEntryInput; supersedes?: LedgerEntry }) => {
+    const { repo } = await getLocalDb();
+    return repo.addEntry(v.input, v.supersedes ? { supersedes: v.supersedes } : undefined);
+  });
+
+export const useAddPayment = () =>
+  useLedgerMutation(async (v: { entryId: string; amountPaise: number; mode: Payment['mode']; ref: string | null }) => {
+    const { repo } = await getLocalDb();
+    return repo.addPayment(v);
+  });
+
+export const useUpsertCustomer = () =>
+  useLedgerMutation(async (v: { id?: string; name: string; phone: string | null; kind: Customer['kind']; notes?: string | null }) => {
+    const { repo } = await getLocalDb();
+    return repo.upsertCustomer(v);
+  });
+
+export const useRetryFailed = () =>
+  useLedgerMutation(async () => {
+    const { repo } = await getLocalDb();
+    await repo.retryFailed();
+  });
