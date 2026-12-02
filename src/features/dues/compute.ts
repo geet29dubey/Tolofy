@@ -14,6 +14,8 @@ export interface Due {
   ageDays: number;
   bucket: AgeBucket;
   overdue: boolean;
+  /** Disputed receipts are kept out of ageing and shown separately. */
+  disputed: boolean;
 }
 
 export function bucketFor(ageDays: number): AgeBucket {
@@ -45,6 +47,7 @@ export function computeDues(entries: readonly LedgerEntry[], payments: readonly 
         ageDays,
         bucket: bucketFor(ageDays),
         overdue: entry.dueDate ? istDaysBetween(entry.dueDate, now) > 0 : false,
+        disputed: entry.receiptStatus === 'disputed',
       };
     })
     .filter((d): d is Due => d !== null)
@@ -53,8 +56,12 @@ export function computeDues(entries: readonly LedgerEntry[], payments: readonly 
 
 export function summariseDues(dues: readonly Due[]) {
   const empty = () => ({ '0_30': 0, '31_60': 0, '61_90': 0, '90_plus': 0 }) as Record<AgeBucket, number>;
-  const out = { receive: { total: 0, buckets: empty() }, pay: { total: 0, buckets: empty() } };
+  const out = { receive: { total: 0, disputed: 0, buckets: empty() }, pay: { total: 0, disputed: 0, buckets: empty() } };
   for (const d of dues) {
+    if (d.disputed) {
+      out[d.side].disputed += d.duePaise;
+      continue;
+    }
     out[d.side].total += d.duePaise;
     out[d.side].buckets[d.bucket] += d.duePaise;
   }

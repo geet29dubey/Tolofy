@@ -29,6 +29,8 @@ app/                    routes (Expo Router)
   storefront.tsx        QR storefront editor; s/[slug].tsx is the public page
   export.tsx            ledger CSV / PDF and full JSON data download
   market/               make offer / share stock, post requirement, ranked offers for a requirement
+  trader/               new pool, pool builder, dispatch manifest, load (reconciliation + profit)
+  subscription.tsx      plans, Razorpay checkout, payments; team.tsx and join/[token].tsx for Trader Plus
   dues.tsx, customers/  dues ageing, private customer list
   r/[token].tsx         public receipt page for the counterparty (confirm / raise an issue)
   settings.tsx, about.tsx
@@ -37,12 +39,12 @@ src/
   i18n/                 hi + en resources (Hindi marked // i18n-review)
   components/ui/        UI kit (Button, Card, AmountText, WeightText, StatusChip, BilingualLabel,
                         MaterialPicker, NumberPad, EmptyState, OfflineBanner, SyncBadge, …)
-  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market
+  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market, trader, billing
   db/                   on-device SQLite schema, repository, outbox sync engine, sample data
   api/                  Supabase client and RPC wrappers
   stores/               Zustand stores
   lib/                  Indian number/date formatting, config
-backend/                FastAPI service: JWT auth, idempotency, state machines (pytest)
+backend/                FastAPI service: JWT auth, idempotency, state machines, Razorpay billing (pytest)
 supabase/
   migrations/           schema + RLS + RPCs
   seed.sql              catalogue v1 and plans (prices live here, not in code)
@@ -109,6 +111,12 @@ npm run test:rls
 cd backend && .venv/bin/pytest
 ```
 
+```bash
+npm run test:billing-pg
+```
+
+`test:billing-pg` runs the billing service's Postgres repository against a throwaway database with every migration applied.
+
 `test:rls` starts a throwaway Postgres (needs `initdb`/`pg_ctl`/`psql` 15+, no Docker), applies a small stand-in for Supabase's `auth` schema, then all migrations and the seed, and runs `supabase/tests/rls_*.sql`. They check that one business can never read or change another's organisation, customers, ledger, rates, stock, dues, payments or receipts; that the ledger is written only through the RPCs; that replays and corrections behave; that phone numbers are encrypted; and that the public receipt link exposes only what is printed on the receipt.
 
 The Jest suite runs the on-device repository and sync engine against real SQLite (`node:sqlite`), including offline backoff, permanent failures and replay with the same idempotency key.
@@ -153,6 +161,19 @@ Market data belongs to several businesses, so it is online-only and never stored
 - **Pool invitations:** an organiser can invite only a business that listed or offered that material to them. The invitation shows offered rate, freight share, expected deduction, net to you, and how that compares with your own last sale (computed on the phone from your private ledger). Accepting shares exactly the committed kg with the organiser; leaving revokes it. No exclusivity, fee or penalty, until the organiser locks the load.
 - Without a backend, the app uses a development stand-in with the same rules and clearly labelled sample data.
 
+## Tolofy Trader (paid)
+
+Plans live in the `plans` table: ₹299 one-time 30-day pilot (once per business), Trader ₹1,499/month, Plus ₹2,999/month (10 users, 5 warehouses). Every Trader function checks the paid module **on the server**; hiding tabs is never the control. When a plan lapses, Trader stops; the free collector tools never do.
+
+- **Pool builder:** start from a buyer requirement (or set buyer, rate and load size yourself) → reserve compatible lots from your own stock (average cost from your last 90 days of purchases) or from suppliers' accepted commitments → live progress ("6.8 t of 10.0 t", amber while filling) with projected margin and break-even → lock for the consolidation day. Reservations can't exceed stock, the commitment, or the load target; they freeze at lock.
+- **Dispatch:** a manifest (vehicle, driver, lots) only after you confirm you reconfirmed the buyer's demand today; a linked market requirement must still be open.
+- **Reconciliation stepper:** Supplier receipt → Warehouse intake → Dispatch → Buyer received → Accepted, kg at each step and the difference from the previous one. Each difference is classified (warehouse / transit / quality deduction / other) with evidence and any amount recovered. A second reading is always a correction that creates a new version; nothing is overwritten. Workers can record weights; only owners/managers change costs.
+- **Profit per load:** buyer proceeds − supplier payments − pickup − freight − sorting − weighment (− other) = contribution, plus ₹/kg and break-even sale rate, projected vs actual.
+- **Dues ageing:** buckets as for collectors, with disputed amounts kept out of the buckets and shown separately.
+- **Monthly value report:** baseline (previous 3 months) vs current net margin per kg; deductions recovered **with evidence**; overdue dues collected, labelled cash-flow, not profit. Each rupee counts in one line only.
+- **Team (Plus):** the owner invites by phone and role; the invite works only for that phone number; seats follow the plan.
+- **Billing:** the app asks the billing service for a checkout link (Razorpay payment link for the pilot, Razorpay subscription for monthly plans with `plans.razorpay_plan_id` set). Only Razorpay's signed webhook activates a plan, de-duplicated by event id and payment id, and only when the paid amount equals the plan price. Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` and `DATABASE_URL` (service-level connection) on the billing service, and point the Razorpay webhook to `POST /v1/billing/webhook`.
+
 ## Logo
 
 `assets/brand/tolofy-logo.png` and the app icons are **placeholders** drawn to the brief (scale, green arrows, copper pans). Replace `assets/brand/tolofy-logo.png` with the real file and regenerate `assets/icon.png`, `assets/android-icon-*.png`, `assets/splash-icon.png` and `assets/favicon.png` from it on a cream (`#FBF7F0`) background.
@@ -165,8 +186,8 @@ Market data belongs to several businesses, so it is online-only and never stored
 | 2. Collector core: ledger, stock, dues, receipts, customers, offline sync, FastAPI service | **Done** |
 | 3. Voice entry, QR storefront, export | **Done** |
 | 4. Market: requirements, offers, matching, pool invitations | **Done** |
-| 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | Next |
-| 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | |
+| 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | **Done** |
+| 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | Next |
 | 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | |
 | 8. Hardening: E2E, low-end device perf, accessibility pass, EAS builds | |
 

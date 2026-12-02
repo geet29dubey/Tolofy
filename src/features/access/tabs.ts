@@ -34,7 +34,8 @@ export function visibleTabs({ roles, entitlements }: AccessContext): TabKey[] {
   const tabs = [...CORE_TABS];
   const hasTrader = entitlements.includes('trader') || entitlements.includes('trader_plus');
   const tradingRole = roles.some((r) => TRADING_ROLES.has(r));
-  if (hasTrader && tradingRole) tabs.push(...TRADER_TABS);
+  // With Trader tabs the bar would hold 9 items; Profile then moves to the header to keep labels readable.
+  if (hasTrader && tradingRole) return [...tabs, ...TRADER_TABS];
   tabs.push('profile');
   return tabs;
 }

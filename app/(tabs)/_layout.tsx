@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Text } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/js-tabs';
 import { router } from 'expo-router';
@@ -6,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { AppHeader } from '@/components/ui';
 import { visibleTabs, type TabKey } from '@/features/access/tabs';
 import { useBackgroundSync } from '@/features/ledger/hooks';
+import { useSubscription } from '@/features/trader/hooks';
 import { useNextOnboardingRoute } from '@/features/onboarding/useOnboardingStep';
 import { useSessionStore } from '@/stores/session';
 import { fonts, useTheme } from '@/theme';
@@ -31,6 +33,9 @@ export default function TabsLayout() {
   const next = useNextOnboardingRoute();
   const visible = new Set(visibleTabs({ roles, entitlements }));
   useBackgroundSync();
+  // Trading businesses refresh entitlements from the server so tabs follow the real plan.
+  const trading = roles.some((r) => r === 'aggregator' || r === 'trader' || r === 'wholesale_buyer' || r === 'recycler');
+  useSubscription(trading);
 
   // Guard: an unfinished onboarding always resumes where it stopped.
   useEffect(() => {
@@ -40,7 +45,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       screenOptions={{
-        header: () => <AppHeader />,
+        header: () => <AppHeader showProfile={!visible.has('profile')} />,
         tabBarActiveTintColor: p.mode === 'dark' ? p.text : p.primary,
         tabBarInactiveTintColor: p.textSecondary,
         tabBarStyle: { backgroundColor: p.background, borderTopColor: p.surface, minHeight: 64, paddingBottom: 6 },
@@ -56,6 +61,13 @@ export default function TabsLayout() {
             title: t(`tabs.${key}`),
             href: visible.has(key) ? undefined : null,
             tabBarIcon: ({ color, size }) => <Ionicons name={ICONS[key]} color={typeof color === 'string' ? color : undefined} size={size} />,
+            // Shrinks long labels to fit rather than cutting them off.
+            tabBarLabel: ({ color }) => (
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} allowFontScaling={false}
+                style={{ color: typeof color === 'string' ? color : undefined, fontFamily: fonts.bodyMedium, fontSize: visible.size > 6 ? 10 : 12 }}>
+                {t(`tabs.${key}`)}
+              </Text>
+            ),
             tabBarButtonTestID: `tab-${key}`,
           }}
         />

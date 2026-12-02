@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     supabase_jwt_audience: str = "authenticated"
     database_url: str = ""
     cors_origins: list[str] = []
+    razorpay_key_id: str = ""
+    razorpay_key_secret: str = ""
+    razorpay_webhook_secret: str = ""
 
     @property
     def jwks_url(self) -> str:

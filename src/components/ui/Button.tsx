@@ -25,7 +25,7 @@ export function Button({ label, subLabel, icon, onPress, variant = 'primary', di
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={subLabel ? `${label}. ${subLabel}` : label}
+      accessibilityLabel={subLabel ? `${label}. ${subLabel}` : label || accessibilityHint}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}

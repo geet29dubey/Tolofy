@@ -125,6 +125,11 @@ select tests.as_user('a4000000-0000-0000-0000-000000000006');
 select tests.eq(jsonb_array_length(public.list_market_listings()), 0, 'withdrawn listing is no longer visible');
 
 -- Pools: G may only invite businesses that listed or offered this material to G.
+reset role;
+insert into public.module_entitlements (org_id, module, source, valid_until)
+select org_id, 'trader', 'admin_grant', now() + interval '30 days' from public.memberships where user_id = 'a4000000-0000-0000-0000-000000000006';
+set role authenticated;
+select tests.as_user('a4000000-0000-0000-0000-000000000006');
 select public.create_pool('40000000-0000-0000-0000-0000000000a1', jsonb_build_object('grade_code', 'gatta', 'target_kg', 10000,
   'consolidation_date', (current_date + 5)::text, 'sample', true));
 select id as pool from public.pools \gset

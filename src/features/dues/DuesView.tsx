@@ -37,6 +37,12 @@ export function DuesView() {
             </View>
           ))}
         </View>
+        {sum.disputed > 0 ? (
+          <View style={styles.disputed} testID="dues-disputed">
+            <StatusChip status="dispute" detail={t('dues.disputed')} />
+            <AppText variant="bodyStrong">{formatINR(sum.disputed / 100)}</AppText>
+          </View>
+        ) : null}
         <AppText variant="secondary">{t('dues.cashflowNote')}</AppText>
       </Card>
 
@@ -78,4 +84,5 @@ const styles = StyleSheet.create({
   bucket: { flexBasis: '47%', flexGrow: 1, padding: space.sm, borderRadius: radius.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
   flex: { flex: 1, gap: 2 },
+  disputed: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm, marginBottom: space.sm },
 });

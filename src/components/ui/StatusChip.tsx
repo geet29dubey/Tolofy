@@ -17,13 +17,15 @@ interface Props {
   status: Status;
   /** Extra detail after the status word, e.g. "load fills at 8.2 of 10 tonnes". */
   detail?: string;
+  /** Replaces the status word when the generic one would mislead (e.g. a classified difference is not a two-sided confirmation). */
+  word?: string;
 }
 
 /** A status colour always comes with an icon and a word. */
-export function StatusChip({ status, detail }: Props) {
+export function StatusChip({ status, detail, word: wordOverride }: Props) {
   const { t } = useTranslation();
   const s = map[status];
-  const word = t(`common.status.${status}`);
+  const word = wordOverride ?? t(`common.status.${status}`);
   return (
     <View
       accessible

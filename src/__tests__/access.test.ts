@@ -12,7 +12,7 @@ describe('visibleTabs', () => {
   });
   it('unlocks trader tabs with entitlement and a trading role', () => {
     const tabs = visibleTabs({ roles: ['collector', 'aggregator'], entitlements: ['collector', 'trader'] });
-    expect(tabs).toEqual(['home', 'hisaab', 'stock', 'market', 'pools', 'reconcile', 'dues', 'reports', 'profile']);
+    expect(tabs).toEqual(['home', 'hisaab', 'stock', 'market', 'pools', 'reconcile', 'dues', 'reports']); // profile moves to the header
   });
   it('team management needs Plus', () => {
     expect(canManageTeam(['trader'])).toBe(false);

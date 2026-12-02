@@ -15,12 +15,15 @@ from pydantic import BaseModel
 from .auth import Principal, current_user
 from .config import get_settings
 from .idempotency import IdempotencyStore, MemoryStore, StoredResponse, idempotency_key
+from .billing.routes import router as billing_router
 from .state_machines import MACHINES, InvalidTransition
 
-app = FastAPI(title="Tolofy API", version="0.2.0")
+app = FastAPI(title="Tolofy API", version="0.5.0")
 _settings = get_settings()
 if _settings.cors_origins:
     app.add_middleware(CORSMiddleware, allow_origins=_settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+
+app.include_router(billing_router)
 
 _store: IdempotencyStore = MemoryStore()
 

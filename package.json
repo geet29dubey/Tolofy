@@ -28,6 +28,7 @@
     "expo-splash-screen": "~58.0.15",
     "expo-sqlite": "~58.0.18",
     "expo-status-bar": "~58.0.5",
+    "expo-web-browser": "~58.1.0",
     "i18next": "^27.2.10",
     "jest-expo": "~58.0.16",
     "react": "19.3.0",
@@ -68,7 +69,8 @@
     "test:rls": "bash supabase/tests/run-local.sh",
     "db:reset": "supabase db reset",
     "export:web": "expo export --platform web",
-    "serve:web": "node scripts/serve-web.js dist 8081"
+    "serve:web": "node scripts/serve-web.js dist 8081",
+    "test:billing-pg": "bash supabase/tests/run-local.sh --with-db -- bash -c \"cd backend && .venv/bin/pytest -q tests/test_billing_pg.py\""
   },
   "private": true,
   "jest": {
@@ -79,7 +81,7 @@
       "/e2e/"
     ],
     "transformIgnorePatterns": [
-      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|i18next|react-i18next)"
+      "node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|@unimodules/.*|unimodules|sentry-expo|native-base|react-native-svg|i18next|react-i18next|standard-navigation)"
     ],
     "setupFiles": [
       "./jest.setup.ts"
