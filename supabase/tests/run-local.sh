@@ -22,5 +22,5 @@ for f in "$ROOT"/supabase/migrations/*.sql; do echo "migrate $(basename "$f")"; 
 "${PSQL[@]}" -f "$ROOT/supabase/tests/_helpers.sql"
 for f in "$ROOT"/supabase/tests/rls_*.sql; do
   [ -e "$f" ] || continue
-  echo "test $(basename "$f")"; "${PSQL[@]}" -f "$f" 2>&1 | sed -n "s/^psql:[^ ]* NOTICE:  /  /p; /PASSED/p; /ERROR/p; /FAIL/p"
+  echo "test $(basename "$f")"; "${PSQL[@]}" -f "$f" 2>&1 | sed -n "s/^psql:[^ ]* NOTICE:  /  /p; /PASSED/p; /ERROR/p; /FAIL/p; /error/p"
 done

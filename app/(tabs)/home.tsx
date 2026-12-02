@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AmountText, AppText, BilingualLabel, Button, Card, EmptyState, Screen, WeightText } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
 import { useLedger } from '@/features/ledger/hooks';
+import { useInvitations } from '@/features/market/hooks';
 import { SyncStatus } from '@/features/ledger/SyncStatus';
 import { formatKg } from '@/lib/format';
 import { useSessionStore } from '@/stores/session';
@@ -14,6 +15,8 @@ export default function HomeTab() {
   const other = i18n.language === 'en' ? 'hi' : 'en';
   const name = useSessionStore((s) => s.profile?.name ?? '');
   const { today, duesSummary, stock } = useLedger();
+  const invites = useInvitations();
+  const openInvites = (invites.data ?? []).filter((i) => i.state === 'invited' && i.poolStatus === 'planning').length;
   const topStock = stock.filter((s) => s.onHandTenths > 0).slice(0, 4);
 
   return (
@@ -55,9 +58,9 @@ export default function HomeTab() {
           ))
         )}
       </Card>
-      <Card>
+      <Card onPress={() => router.push('/market')} accessibilityLabel={t('home.poolInvites')} testID="home-invites">
         <BilingualLabel i18nKey="home.poolInvites" variant="title" />
-        <AppText variant="secondary">0</AppText>
+        <AppText variant="title">{String(openInvites)}</AppText>
       </Card>
       <Button variant="secondary" icon="mic" label={t('voice.title')} onPress={() => router.push('/ledger/voice')} testID="home-voice" />
       <View style={styles.row}>

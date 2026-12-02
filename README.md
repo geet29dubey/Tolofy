@@ -28,6 +28,7 @@ app/                    routes (Expo Router)
   ledger/               new entry (buy/sell/correct), voice entry, entry detail + receipt + payments
   storefront.tsx        QR storefront editor; s/[slug].tsx is the public page
   export.tsx            ledger CSV / PDF and full JSON data download
+  market/               make offer / share stock, post requirement, ranked offers for a requirement
   dues.tsx, customers/  dues ageing, private customer list
   r/[token].tsx         public receipt page for the counterparty (confirm / raise an issue)
   settings.tsx, about.tsx
@@ -36,7 +37,7 @@ src/
   i18n/                 hi + en resources (Hindi marked // i18n-review)
   components/ui/        UI kit (Button, Card, AmountText, WeightText, StatusChip, BilingualLabel,
                         MaterialPicker, NumberPad, EmptyState, OfflineBanner, SyncBadge, …)
-  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export
+  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market
   db/                   on-device SQLite schema, repository, outbox sync engine, sample data
   api/                  Supabase client and RPC wrappers
   stores/               Zustand stores
@@ -141,6 +142,17 @@ Hold the mic and say the entry the way you would to a helper: *"Ramesh se 38 kil
 
 A public page at `/s/<slug>` with the business name and, only if the owner switches them on, materials, service areas, pickup days, rates and phone number. Rates are off by default and turning them off deletes them from the server. Unpublishing hides the page. Visitors can save the collector as "My Kabadiwala" on their phone; no account or fee.
 
+## Market
+
+Market data belongs to several businesses, so it is online-only and never stored in the offline ledger. Every cross-business read is a Postgres function that returns market fields only.
+
+- **Buyer requirements** (buyers, recyclers, traders, aggregators): material, lot range, target, optional *indicative* rate, acceptance terms, moisture, freight terms, payment days. They close on their own 7 days after posting or the last reconfirmation; the card shows a countdown that turns amber under a day.
+- **Who sees a requirement:** businesses that handle a compatible material (same grade or pooling group), within the same postal region (first two pincode digits), while it is open and unexpired.
+- **Offers and listings:** an offer answers a requirement; a listing shares stock as available to nearby buyers. Neither is a sale and both can be withdrawn. Restricted materials are rejected.
+- **Matching** (`match_offers`): filter by material → eligibility (the seller's capability) → location → capacity (≤ max lot) → minimum lot (optionally include smaller lots for pooling) → availability (open, unexpired, collectable before the requirement closes). Rank by net rate, then distance, then receipts confirmed by both sides in the last 180 days (self-reported entries never count).
+- **Pool invitations:** an organiser can invite only a business that listed or offered that material to them. The invitation shows offered rate, freight share, expected deduction, net to you, and how that compares with your own last sale (computed on the phone from your private ledger). Accepting shares exactly the committed kg with the organiser; leaving revokes it. No exclusivity, fee or penalty, until the organiser locks the load.
+- Without a backend, the app uses a development stand-in with the same rules and clearly labelled sample data.
+
 ## Logo
 
 `assets/brand/tolofy-logo.png` and the app icons are **placeholders** drawn to the brief (scale, green arrows, copper pans). Replace `assets/brand/tolofy-logo.png` with the real file and regenerate `assets/icon.png`, `assets/android-icon-*.png`, `assets/splash-icon.png` and `assets/favicon.png` from it on a cream (`#FBF7F0`) background.
@@ -152,8 +164,8 @@ A public page at `/s/<slug>` with the business name and, only if the owner switc
 | 1. Foundation: project, theme, fonts, i18n, UI kit, navigation, migrations + RLS, OTP auth, consents, roles | **Done** |
 | 2. Collector core: ledger, stock, dues, receipts, customers, offline sync, FastAPI service | **Done** |
 | 3. Voice entry, QR storefront, export | **Done** |
-| 4. Market: requirements, offers, matching, pool invitations | Next |
-| 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | |
+| 4. Market: requirements, offers, matching, pool invitations | **Done** |
+| 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | Next |
 | 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | |
 | 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | |
 | 8. Hardening: E2E, low-end device perf, accessibility pass, EAS builds | |

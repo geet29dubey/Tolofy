@@ -85,3 +85,8 @@ export function normaliseIndianMobile(input: string): string | null {
   if (!/^[6-9]\d{9}$/.test(local)) return null;
   return `+91${local}`;
 }
+
+/** Weights above a tonne read better in tonnes: 8,200 kg → "8.2 t". */
+export function formatTonnesOrKg(kg: number): string {
+  return kg >= 1000 ? `${formatIndianNumber(kg / 1000, 1)} t` : formatKg(kg);
+}

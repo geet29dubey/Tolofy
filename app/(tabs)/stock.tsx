@@ -1,6 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { AppText, BilingualLabel, Card, EmptyState, Screen, WeightText } from '@/components/ui';
+import { router } from 'expo-router';
+import { AppText, BilingualLabel, Button, Card, EmptyState, Screen, WeightText } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
 import { useLedger } from '@/features/ledger/hooks';
 import { formatDate, formatKg } from '@/lib/format';
@@ -35,6 +36,10 @@ export default function StockTab() {
                 <WeightText kg={s.onHandTenths / 10} size="lg" />
               </View>
               {s.onHandTenths < 0 ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${t('stock.negative')}`}</AppText> : null}
+              {s.onHandTenths > 0 ? (
+                <Button variant="secondary" icon="megaphone-outline" label={t('market.shareStock')} testID={`share-stock-${s.gradeCode}`}
+                  onPress={() => router.push({ pathname: '/market/offer', params: { grade: s.gradeCode } })} />
+              ) : null}
             </Card>
           ))}
         </>

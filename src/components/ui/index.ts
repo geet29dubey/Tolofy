@@ -19,3 +19,4 @@ export * from './TextField';
 export * from './WeightText';
 export * from './ChoiceRow';
 export * from './PadField';
+export * from './ProgressBar';
