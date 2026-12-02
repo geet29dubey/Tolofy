@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, Card, Checkbox, Screen } from '@/components/ui';
 import { saveConsents } from '@/api/onboarding';
+import { config } from '@/lib/config';
 import { useSessionStore } from '@/stores/session';
 import { space, useTheme } from '@/theme';
 
@@ -30,7 +31,8 @@ export default function PrivacyScreen() {
       setBusy(false);
     }
     setConsents(consents);
-    router.replace('/onboarding/roles');
+    // With Tolofy Home on, people first choose household or business.
+    router.replace(config.FEATURE_HOME ? '/onboarding/account' : '/onboarding/roles');
   };
 
   return (

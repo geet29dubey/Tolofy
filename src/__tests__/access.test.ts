@@ -35,4 +35,13 @@ describe('nextOnboardingStep', () => {
   it('requires the privacy notice', () =>
     expect(nextOnboardingStep({ ...base, consents: { ...base.consents, privacyNoticeAcceptedAt: null } })).toBe('privacy'));
   it('requires a role', () => expect(nextOnboardingStep({ ...base, roles: [] })).toBe('roles'));
+  it('never asks households anything while Home is off', () => {
+    expect(nextOnboardingStep({ ...base, accountType: 'household', featureHome: false })).toBe('done');
+  });
+  it('asks household or business when Home is on', () => {
+    expect(nextOnboardingStep({ ...base, featureHome: true, accountType: null })).toBe('account');
+    expect(nextOnboardingStep({ ...base, featureHome: true, accountType: 'household', householdReady: false })).toBe('household');
+    expect(nextOnboardingStep({ ...base, featureHome: true, accountType: 'household', householdReady: true, roles: [] })).toBe('householdDone');
+    expect(nextOnboardingStep({ ...base, featureHome: true, accountType: 'business' })).toBe('done');
+  });
 });

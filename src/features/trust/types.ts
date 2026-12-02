@@ -11,7 +11,7 @@ export interface DisputeEvent {
 
 export interface Dispute {
   id: string;
-  subjectType: 'receipt' | 'weighment' | 'settlement';
+  subjectType: 'receipt' | 'weighment' | 'settlement' | 'pickup';
   subjectId: string;
   raisedBy: 'owner' | 'counterparty';
   counterpartyName: string | null;

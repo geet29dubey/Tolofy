@@ -1,0 +1,34 @@
+import { useState } from 'react';
+import { router } from 'expo-router';
+import { useTranslation } from 'react-i18next';
+import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components/ui';
+import { HomeGate } from '@/features/home/HomeGate';
+import { useHomeMutation } from '@/features/home/hooks';
+import { useSessionStore } from '@/stores/session';
+import { useTheme } from '@/theme';
+
+export default function HouseholdSetup() {
+  const { t } = useTranslation();
+  const p = useTheme();
+  const markReady = useSessionStore((s) => s.markHouseholdReady);
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [locality, setLocality] = useState('');
+  const save = useHomeMutation((api, _: void) => api.setup({ displayName: name.trim(), address: address.trim(), pincode, locality: locality.trim() }));
+  const valid = name.trim().length >= 2 && address.trim().length >= 5 && /^[1-9]\d{5}$/.test(pincode) && locality.trim().length >= 2;
+  return (
+    <HomeGate>
+      <Screen footer={<Button label={t('household.save')} disabled={!valid} loading={save.isPending} testID="household-save"
+        onPress={() => save.mutate(undefined, { onSuccess: () => { markReady(); router.replace('/household'); } })} />}>
+        <BilingualLabel i18nKey="household.setupTitle" variant="heading" />
+        <TextField testID="hh-name" label={t('household.name')} value={name} onChangeText={setName} autoCapitalize="words" />
+        <TextField testID="hh-address" label={t('household.address')} value={address} onChangeText={setAddress} multiline />
+        <TextField testID="hh-pincode" label={t('household.pincode')} value={pincode} onChangeText={(v) => setPincode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} />
+        <TextField testID="hh-locality" label={t('household.locality')} value={locality} onChangeText={setLocality} />
+        <AppText variant="secondary">{t('household.noFee')}</AppText>
+        {save.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${save.error.message}`}</AppText> : null}
+      </Screen>
+    </HomeGate>
+  );
+}

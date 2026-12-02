@@ -33,6 +33,8 @@ app/                    routes (Expo Router)
   subscription.tsx      plans, Razorpay checkout, payments; team.tsx and join/[token].tsx for Trader Plus
   disputes.tsx          owner side of disputes; trust-card.tsx (consented reputation card)
   w/[token].tsx         public weight confirmation; rep/[token].tsx shared trust card
+  household/            Tolofy Home for households (behind EXPO_PUBLIC_FEATURE_HOME)
+  home-pickups/         collector side of household pickups
   dues.tsx, customers/  dues ageing, private customer list
   r/[token].tsx         public receipt page for the counterparty (confirm / raise an issue)
   settings.tsx, about.tsx
@@ -41,7 +43,7 @@ src/
   i18n/                 hi + en resources (Hindi marked // i18n-review)
   components/ui/        UI kit (Button, Card, AmountText, WeightText, StatusChip, BilingualLabel,
                         MaterialPicker, NumberPad, EmptyState, OfflineBanner, SyncBadge, …)
-  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market, trader, billing, trust
+  features/             access, auth, catalogue, onboarding, ledger, stock, dues, receipts, voice, storefront, export, market, trader, billing, trust, home
   db/                   on-device SQLite schema, repository, outbox sync engine, sample data
   api/                  Supabase client and RPC wrappers
   stores/               Zustand stores
@@ -184,6 +186,16 @@ Plans live in the `plans` table: ₹299 one-time 30-day pilot (once per business
 - **Trust card:** confirmed receipts and weights (counterparty-confirmed only), on-time supplier payments, disputes resolved, loads, average weight difference, and self-reported entries shown separately. Nothing is shared unless an owner/manager ticks consent; the shared card is frozen at that moment, expires (7/30/90 days) and can be revoked.
 - **Market rates:** read-only history by grade, postal region (first two pincode digits) and completed month: median and the 10th–90th percentile range with sample size. A cell needs at least 10 observations from at least 5 businesses; otherwise even its counts are hidden. No current-month data, no sample data, no individual business.
 
+## Tolofy Home (Chapter II, switched off)
+
+Off by default in two places: the app (`EXPO_PUBLIC_FEATURE_HOME=false`) and the server (`feature_flags.home = false`; every household and pickup function refuses while it is off). To try it, set both: `EXPO_PUBLIC_FEATURE_HOME=true` and `update public.feature_flags set enabled = true where key = 'home';`.
+
+- **Household:** after the privacy notice, choose *For my home* → name and address (encrypted) → book: allowed dry recyclables with estimated kg; batteries, e-waste, hazardous and medical waste are listed as not accepted and refused by the server → time window or a society drive → no fee, no forced booking.
+- **Matching:** collectors who take household pickups, serve that pincode and handle the material. The household's *My Kabadiwala* (partner ID or storefront) sees it first for 2 hours; then any eligible collector can accept. Before acceptance collectors see only locality, items and timing; the exact address and phone appear only after they accept.
+- **Visit:** the household sees the collector's name, partner ID, checks and record, and a 4-digit code. The collector must enter the code (5 tries) before weighing, weighs each item with rate and any deduction, and the household accepts or declines. The collector pays directly by cash or UPI and records it; the household confirms receipt of the money, which closes the pickup and issues a receipt. Then rating, repeat reminder, and incident reporting (to Tolofy, not the other party). Disputes go to the collector's Disputes screen.
+- **State machine:** `requested → accepted → scheduled → weighed → customer_accepted → payment_confirmed → closed`, plus cancelled, missed, rejected and disputed, enforced by `private.pickup_can` (mirrored in `backend/app/state_machines.py` and `src/features/home/rules.ts`).
+- The collector adds a closed pickup to their offline hisaab with one tap.
+
 ## Logo
 
 `assets/brand/tolofy-logo.png` and the app icons are **placeholders** drawn to the brief (scale, green arrows, copper pans). Replace `assets/brand/tolofy-logo.png` with the real file and regenerate `assets/icon.png`, `assets/android-icon-*.png`, `assets/splash-icon.png` and `assets/favicon.png` from it on a cream (`#FBF7F0`) background.
@@ -198,8 +210,8 @@ Plans live in the `plans` table: ₹299 one-time 30-day pilot (once per business
 | 4. Market: requirements, offers, matching, pool invitations | **Done** |
 | 5. Trader: pools, dispatch, reconciliation, profit per load, reports, team, Razorpay | **Done** |
 | 6. Trust: weighments, confirmations, disputes, settlements, reputation, market rates | **Done** |
-| 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | Next |
-| 8. Hardening: E2E, low-end device perf, accessibility pass, EAS builds | |
+| 7. Home (households) behind `EXPO_PUBLIC_FEATURE_HOME=false` | **Done** (off by default) |
+| 8. Hardening: E2E, low-end device perf, accessibility pass, EAS builds | Next |
 
 ## Product rules (non-negotiable)
 

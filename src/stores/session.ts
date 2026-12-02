@@ -26,6 +26,11 @@ interface SessionState {
   /** Mirrors module_entitlements from the server; collector is always present. */
   entitlements: ModuleKey[];
   introSeen: boolean;
+  /** Only asked when Tolofy Home is switched on. */
+  accountType: 'business' | 'household' | null;
+  householdReady: boolean;
+  setAccountType: (t: 'business' | 'household') => void;
+  markHouseholdReady: () => void;
   signIn: (userId: string, phone: string) => void;
   signOut: () => void;
   setConsents: (c: Consents) => void;
@@ -43,6 +48,8 @@ const initial = {
   profile: null,
   entitlements: ['collector', 'market'] as ModuleKey[],
   introSeen: false,
+  accountType: null as 'business' | 'household' | null,
+  householdReady: false,
 };
 
 export const useSessionStore = create<SessionState>()(
@@ -57,12 +64,14 @@ export const useSessionStore = create<SessionState>()(
       setEntitlements: (entitlements) =>
         set({ entitlements: Array.from(new Set<ModuleKey>(['collector', 'market', ...entitlements])) }),
       markIntroSeen: () => set({ introSeen: true }),
+      setAccountType: (accountType) => set({ accountType }),
+      markHouseholdReady: () => set({ householdReady: true }),
     }),
     { name: 'tolofy.session', storage: persistStorage },
   ),
 );
 
-export type OnboardingStep = 'language' | 'phone' | 'privacy' | 'roles' | 'profile' | 'intro' | 'done';
+export type OnboardingStep = 'language' | 'phone' | 'privacy' | 'account' | 'household' | 'roles' | 'profile' | 'intro' | 'done' | 'householdDone';
 
 /** Pure function so the gate logic can be unit-tested. */
 export function nextOnboardingStep(s: {
@@ -72,10 +81,17 @@ export function nextOnboardingStep(s: {
   roles: readonly string[];
   profile: BusinessProfile | null;
   introSeen: boolean;
+  accountType?: 'business' | 'household' | null;
+  householdReady?: boolean;
+  featureHome?: boolean;
 }): OnboardingStep {
   if (!s.language) return 'language';
   if (!s.userId) return 'phone';
   if (!s.consents.privacyNoticeAcceptedAt) return 'privacy';
+  if (s.featureHome) {
+    if (!s.accountType) return 'account';
+    if (s.accountType === 'household') return s.householdReady ? 'householdDone' : 'household';
+  }
   if (s.roles.length === 0) return 'roles';
   if (!s.profile) return 'profile';
   if (!s.introSeen) return 'intro';

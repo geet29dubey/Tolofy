@@ -5,6 +5,7 @@ import { AmountText, AppText, BilingualLabel, Button, Card, EmptyState, Screen, 
 import { gradeLabel } from '@/features/catalogue/labels';
 import { useLedger } from '@/features/ledger/hooks';
 import { useInvitations } from '@/features/market/hooks';
+import { homeEnabled } from '@/features/home/hooks';
 import { SyncStatus } from '@/features/ledger/SyncStatus';
 import { formatKg } from '@/lib/format';
 import { useSessionStore } from '@/stores/session';
@@ -58,6 +59,9 @@ export default function HomeTab() {
           ))
         )}
       </Card>
+      {homeEnabled() ? (
+        <Button variant="secondary" icon="home-outline" label={t('settings.homePickups')} onPress={() => router.push('/home-pickups')} testID="open-home-pickups" />
+      ) : null}
       <Card onPress={() => router.push('/market')} accessibilityLabel={t('home.poolInvites')} testID="home-invites">
         <BilingualLabel i18nKey="home.poolInvites" variant="title" />
         <AppText variant="title">{String(openInvites)}</AppText>
