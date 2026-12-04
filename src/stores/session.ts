@@ -29,6 +29,12 @@ interface SessionState {
   /** Only asked when Tolofy Home is switched on. */
   accountType: 'business' | 'household' | null;
   householdReady: boolean;
+  /** Idempotency key for creating the organisation on the server; reused on every retry. */
+  onboardingKey: string | null;
+  /** Server organisation id once complete_onboarding has succeeded. */
+  orgId: string | null;
+  setOnboardingKey: (k: string) => void;
+  setOrgId: (id: string) => void;
   setAccountType: (t: 'business' | 'household') => void;
   markHouseholdReady: () => void;
   signIn: (userId: string, phone: string) => void;
@@ -50,6 +56,8 @@ const initial = {
   introSeen: false,
   accountType: null as 'business' | 'household' | null,
   householdReady: false,
+  onboardingKey: null as string | null,
+  orgId: null as string | null,
 };
 
 export const useSessionStore = create<SessionState>()(
@@ -66,6 +74,8 @@ export const useSessionStore = create<SessionState>()(
       markIntroSeen: () => set({ introSeen: true }),
       setAccountType: (accountType) => set({ accountType }),
       markHouseholdReady: () => set({ householdReady: true }),
+      setOnboardingKey: (onboardingKey) => set({ onboardingKey }),
+      setOrgId: (orgId) => set({ orgId }),
     }),
     { name: 'tolofy.session', storage: persistStorage },
   ),

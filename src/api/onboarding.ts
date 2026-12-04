@@ -1,5 +1,6 @@
+import { randomUUID } from 'expo-crypto';
 import { getSupabase } from './supabase';
-import type { Consents, BusinessProfile } from '@/stores/session';
+import { useSessionStore, type Consents, type BusinessProfile } from '@/stores/session';
 import type { BusinessRole } from '@/features/access/roles';
 
 /**
@@ -39,4 +40,34 @@ export async function completeOnboarding(
   });
   if (error) throw error;
   return { orgId: data as string };
+}
+
+/**
+ * Makes sure the signed-in business exists on the server. Onboarding keeps going
+ * offline, so the organisation may not have been created yet (or the user set up
+ * the app before Supabase was connected). Uses the same idempotency key every time,
+ * so it can never create two organisations.
+ *
+ * Returns 'created' when it had to create the organisation just now.
+ */
+export async function ensureServerOrg(): Promise<'ok' | 'created' | 'skipped'> {
+  const sb = getSupabase();
+  const s = useSessionStore.getState();
+  if (!sb || !s.userId || !s.profile || s.roles.length === 0 || s.accountType === 'household') return 'skipped';
+  if (s.orgId) return 'ok';
+
+  const { data: existing, error } = await sb.rpc('current_org');
+  if (error) throw error;
+  if (existing) {
+    s.setOrgId(existing as string);
+    return 'ok';
+  }
+  let key = s.onboardingKey;
+  if (!key) {
+    key = randomUUID();
+    s.setOnboardingKey(key);
+  }
+  const r = await completeOnboarding(s.profile, s.roles, key);
+  if (r) s.setOrgId(r.orgId);
+  return 'created';
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ensureServerOrg } from '@/api/onboarding';
 import { getLocalDb } from '@/db';
 import type { NewEntryInput } from '@/db/repo';
 import { computeDues, summariseDues } from '@/features/dues/compute';
@@ -58,10 +59,22 @@ export function useLedger() {
 export function useSyncNow() {
   const qc = useQueryClient();
   return useCallback(async () => {
-    const { sync } = await getLocalDb();
+    const { sync, repo } = await getLocalDb();
+    if (sync.enabled) {
+      // Records can only reach the server once the business exists there.
+      const org = await ensureServerOrg().catch((e: unknown) => {
+        if (__DEV__) console.warn('[sync] could not set up the business on the server', e);
+        return 'skipped' as const;
+      });
+      // Items that failed earlier because the business was missing can now go through.
+      if (org === 'created') await repo.retryFailed();
+    }
     const r = await sync.sync();
     // Refresh even when nothing was pushed: receipt confirmations may have been pulled.
-    if (sync.enabled) await qc.invalidateQueries({ queryKey: LEDGER_KEY });
+    if (sync.enabled) {
+      await qc.invalidateQueries({ queryKey: LEDGER_KEY });
+      await qc.invalidateQueries({ queryKey: ['storefront'] });
+    }
     return r;
   }, [qc]);
 }

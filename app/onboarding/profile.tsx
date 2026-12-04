@@ -23,8 +23,14 @@ export default function ProfileScreen() {
   const p = useTheme();
   const roles = useSessionStore((s) => s.roles);
   const setProfile = useSessionStore((s) => s.setProfile);
-  // One key per screen visit: retries after a network failure cannot create two organisations.
-  const [idemKey] = useState(() => randomUUID());
+  const setOrgId = useSessionStore((s) => s.setOrgId);
+  const setOnboardingKey = useSessionStore((s) => s.setOnboardingKey);
+  // One key for this user, kept across restarts: later retries (ensureServerOrg) cannot create a second organisation.
+  const [idemKey] = useState(() => {
+    const k = useSessionStore.getState().onboardingKey ?? randomUUID();
+    setOnboardingKey(k);
+    return k;
+  });
   const { control, handleSubmit, formState } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', pincode: '', area: '', materialIds: [] },
@@ -32,9 +38,11 @@ export default function ProfileScreen() {
 
   const onSubmit = handleSubmit(async (values) => {
     try {
-      await completeOnboarding(values, roles, idemKey);
-    } catch {
-      // Kept locally; Phase 2 sync queue replays with the same idempotency key.
+      const r = await completeOnboarding(values, roles, idemKey);
+      if (r) setOrgId(r.orgId);
+    } catch (e) {
+      // Kept locally; ensureServerOrg() retries with the same key before the next sync.
+      if (__DEV__) console.warn('[onboarding] complete_onboarding failed, will retry on next sync', e);
     }
     setProfile(values);
     router.replace('/onboarding/intro');

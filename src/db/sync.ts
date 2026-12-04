@@ -64,6 +64,7 @@ export class SyncEngine {
       return true;
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
+      if (__DEV__) console.warn(`[sync] ${item.op} ${e instanceof PermanentSyncError ? 'failed' : 'will retry'}: ${msg}`);
       if (e instanceof PermanentSyncError) {
         await this.repo.markFailed(item, msg);
         result.failed++;
