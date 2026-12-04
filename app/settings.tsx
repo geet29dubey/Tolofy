@@ -1,4 +1,5 @@
-import { Alert, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { confirmAsync, notify } from '@/lib/dialog';
 import { router, Stack } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -29,23 +30,23 @@ export default function SettingsScreen() {
     const { repo } = await getLocalDb();
     await loadSampleData(repo);
     await qc.invalidateQueries({ queryKey: LEDGER_KEY });
-    Alert.alert(t('settings.sampleLoaded'));
+    notify(t('settings.sampleLoaded'));
   };
 
-  const requestDeletion = () => {
-    Alert.alert(t('exportData.deleteTitle'), t('exportData.deleteConfirm'), [
-      { text: t('common.cancel'), style: 'cancel' },
-      {
-        text: t('settings.delete'),
-        style: 'destructive',
-        onPress: async () => {
-          const sb = getSupabase();
-          if (!sb) return Alert.alert(t('exportData.deleteOffline'));
-          const { error } = await sb.rpc('request_account_deletion');
-          Alert.alert(error ? t('exportData.deleteOffline') : t('exportData.deleteRequested'));
-        },
-      },
-    ]);
+  const requestDeletion = async () => {
+    const ok = await confirmAsync({
+      title: t('exportData.deleteTitle'),
+      message: t('exportData.deleteConfirm'),
+      confirmLabel: t('settings.delete'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    const sb = getSupabase();
+    if (!sb) return notify(t('exportData.deleteOffline'));
+    const { error } = await sb.rpc('request_account_deletion');
+    if (error && __DEV__) console.warn(`[settings] request_account_deletion failed: ${error.message}`);
+    notify(error ? t('exportData.deleteOffline') : t('exportData.deleteRequested'));
   };
 
   const doSignOut = async () => {
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
     const pending = await repo.outboxCounts();
     // Never drop entries that have not reached the server yet.
     if (pending.queued + pending.failed > 0) {
-      Alert.alert(t('sync.waiting', { n: pending.queued + pending.failed }));
+      notify(t('settings.signOutBlocked', { n: pending.queued + pending.failed }));
       return;
     }
     await getAuthService().signOut();

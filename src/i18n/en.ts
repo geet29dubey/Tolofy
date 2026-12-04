@@ -143,6 +143,7 @@ export const en = {
     delete: 'Delete my account',
     deleteNote: 'We will confirm by SMS before deleting.',
     signOut: 'Sign out',
+    signOutBlocked: '{{n}} entries have not reached the server yet. Connect to the internet and wait for them to sync, then sign out.',
     loadSample: 'Load sample data (sample)',
     sampleLoaded: 'Sample entries added. They are marked (sample).',
     customers: 'My customers',
