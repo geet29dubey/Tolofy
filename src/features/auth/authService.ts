@@ -16,6 +16,11 @@ export interface AuthService {
   signOut(): Promise<void>;
 }
 
+/** Shows Supabase's real reason in the browser console during development (never the phone number). */
+function logAuthError(step: string, error: { status?: number; message: string }) {
+  if (__DEV__) console.warn(`[auth] ${step} failed (${error.status ?? 'no status'}): ${error.message}`);
+}
+
 class SupabaseAuthService implements AuthService {
   readonly isDev = false;
   private get sb() {
@@ -25,10 +30,12 @@ class SupabaseAuthService implements AuthService {
   }
   async sendOtp(phone: string) {
     const { error } = await this.sb.auth.signInWithOtp({ phone });
+    if (error) logAuthError('sendOtp', error);
     if (error) throw new AuthError(error.status === 429 ? 'rate_limited' : 'network', error.message);
   }
   async verifyOtp(phone: string, token: string) {
     const { data, error } = await this.sb.auth.verifyOtp({ phone, token, type: 'sms' });
+    if (error) logAuthError('verifyOtp', error);
     if (error || !data.user) throw new AuthError(error?.status === 403 || error?.status === 400 ? 'invalid_otp' : 'network', error?.message);
     return { userId: data.user.id };
   }
