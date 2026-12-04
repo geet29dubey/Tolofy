@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { newId } from '@/db/ids';
 import { istDateAhead, pincodeProximity, rankOffers, rankRequirements, REQUIREMENT_TTL_DAYS } from './compute';
 import type { MarketApi } from './api';
-import type { Listing, MarketRequirement, MatchedOffer, MyOffer, MyRequirement, PoolInvitation } from './types';
+import type { AcceptedOffer, Listing, MarketRequirement, MatchedOffer, MyOffer, MyRequirement, PoolInvitation } from './types';
 
 /**
  * Development stand-in for the market when no Supabase project is configured.
@@ -14,6 +14,7 @@ interface DevState {
   mine: MyRequirement[];
   offers: MyOffer[];
   matched: Record<string, MatchedOffer[]>;
+  accepted?: AcceptedOffer[];
   listings: Listing[];
   invitations: PoolInvitation[];
 }
@@ -49,6 +50,7 @@ function seed(ctx: DevContext, now = new Date()): DevState {
     mine: [],
     offers: [],
     matched: {},
+    accepted: [],
     listings: ctx.canBuy
       ? [{ id: newId(), sellerOrgId: newId(), sellerName: 'Sample Kabadi (sample)', area: 'Nearby', gradeCode: g1, qtyKg: 850, netRatePaise: 980,
           collectionDate: istDateAhead(2, now), expiresAt: exp(6 * DAY), proximity: 4, verifiedTrades: 3, sample: true }]
@@ -128,6 +130,32 @@ export function devMarketApi(ctx: DevContext): MarketApi {
       const all = (await load()).matched[id] ?? [];
       return copy(rankOffers(all.filter((o) => includeSmall || o.meetsMinLot)));
     },
+    async acceptOffer(offerId) {
+      const st = await load();
+      for (const [reqId, list] of Object.entries(st.matched)) {
+        const o = list.find((x) => x.id === offerId);
+        if (!o) continue;
+        st.matched[reqId] = list.filter((x) => x.id !== offerId);
+        (st.accepted ??= []).unshift({
+          id: o.id, requirementId: reqId, sellerOrgId: newId(), sellerName: o.sellerName, sellerPhone: '+919999999999', area: o.area,
+          gradeCode: o.gradeCode, qtyKg: o.qtyKg, netRatePaise: o.netRatePaise, collectionDate: o.collectionDate,
+          acceptedAt: new Date().toISOString(), verifiedTrades: o.verifiedTrades, sample: true,
+        });
+        await save();
+        return;
+      }
+      if ((st.accepted ?? []).some((a) => a.id === offerId)) return;
+      throw new Error('offer not found');
+    },
+    async declineOffer(offerId) {
+      const st = await load();
+      for (const reqId of Object.keys(st.matched)) st.matched[reqId] = (st.matched[reqId] ?? []).filter((x) => x.id !== offerId);
+      await save();
+    },
+    async acceptedOffers(requirementId) {
+      const all = (await load()).accepted ?? [];
+      return copy(requirementId ? all.filter((a) => a.requirementId === requirementId) : all);
+    },
     async myOffers() {
       return copy((await load()).offers).map((o) => ({ ...o, status: o.status === 'open' && !live(o.expiresAt) ? 'expired' : o.status }));
     },
@@ -136,7 +164,7 @@ export function devMarketApi(ctx: DevContext): MarketApi {
       const req = o.requirementId ? st.requirements.find((r) => r.id === o.requirementId) : null;
       if (o.requirementId && (!req || !live(req.expiresAt))) throw new Error('requirement is no longer open');
       const id = newId();
-      st.offers.unshift({ id, ...o, status: 'open', expiresAt: req?.expiresAt ?? ttl(), buyerName: req?.buyerName ?? null, sample: true });
+      st.offers.unshift({ id, ...o, status: 'open', expiresAt: req?.expiresAt ?? ttl(), buyerName: req?.buyerName ?? null, buyerPhone: null, buyerArea: null, sample: true });
       if (req) req.myOfferId = id;
       await save();
       return id;

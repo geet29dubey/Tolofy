@@ -51,6 +51,26 @@ export interface MyOffer {
   status: 'open' | 'expired' | 'accepted' | 'declined' | 'withdrawn';
   expiresAt: string;
   buyerName: string | null;
+  /** Only after the buyer accepts: the buyer's number and where to deliver. */
+  buyerPhone: string | null;
+  buyerArea: string | null;
+  sample: boolean;
+}
+
+/** An offer the buyer accepted: the two sides now settle it directly, at weighing. */
+export interface AcceptedOffer {
+  id: string;
+  requirementId: string;
+  sellerOrgId: string;
+  sellerName: string;
+  sellerPhone: string | null;
+  area: string;
+  gradeCode: string;
+  qtyKg: number;
+  netRatePaise: number | null;
+  collectionDate: string;
+  acceptedAt: string;
+  verifiedTrades: number;
   sample: boolean;
 }
 

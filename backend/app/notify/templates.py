@@ -31,6 +31,10 @@ TEMPLATES: dict[str, dict[str, tuple[str, str]]] = {
         "en": ("Pickup update", "Your pickup is now: {state}."),
         "hi": ("पिकअप अपडेट", "आपका पिकअप अब: {state}।"),
     },
+    "offer_accepted": {
+        "en": ("Offer accepted", "{buyer} accepted your offer: {kg} kg at {rate}/kg. Open Tolofy for their number to fix collection."),
+        "hi": ("ऑफ़र माना गया", "{buyer} ने आपका ऑफ़र माना: {kg} किलो, {rate}/किलो। उठाने का दिन तय करने के लिए Tolofy में उनका नंबर देखें।"),
+    },
     "subscription_renewal": {
         "en": ("Plan ending soon", "Your Tolofy plan ends soon. Collector tools stay free either way."),
         "hi": ("प्लान खत्म होने वाला है", "आपका Tolofy प्लान जल्द खत्म होगा। कलेक्टर टूल वैसे भी मुफ़्त रहेंगे।"),

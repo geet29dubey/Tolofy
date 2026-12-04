@@ -56,6 +56,10 @@ export const useInvitations = () => {
   const api = useMarketApi();
   return useQuery({ queryKey: KEYS.invitations, queryFn: () => api.invitations() });
 };
+export const useAcceptedOffers = (requirementId?: string, enabled = true) => {
+  const api = useMarketApi();
+  return useQuery({ queryKey: ['market', 'accepted', requirementId ?? 'all'], queryFn: () => api.acceptedOffers(requirementId), enabled });
+};
 export const useMatchedOffers = (requirementId: string, includeSmall: boolean) => {
   const api = useMarketApi();
   return useQuery({ queryKey: ['market', 'match', requirementId, includeSmall], queryFn: () => api.matchOffers(requirementId, includeSmall) });

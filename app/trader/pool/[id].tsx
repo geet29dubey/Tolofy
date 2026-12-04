@@ -5,7 +5,7 @@ import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import { AmountText, AppText, Button, Card, ProgressBar, Screen, TextField } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
-import { useListings } from '@/features/market/hooks';
+import { useListings, useAcceptedOffers } from '@/features/market/hooks';
 import { isSubscriptionError, NeedsTrader } from '@/features/trader/components';
 import { useCandidates, useLoad, useTraderMutation } from '@/features/trader/hooks';
 import { loadProfit } from '@/features/trader/profit';
@@ -23,6 +23,7 @@ export default function PoolBuilder() {
   const planning = load.data?.pool.status === 'planning';
   const cand = useCandidates(id, !!planning);
   const listings = useListings(!!planning);
+  const accepted = useAcceptedOffers(undefined, !!planning);
   const [invited, setInvited] = useState<Record<string, boolean>>({});
   const [inviteRate, setInviteRate] = useState('');
 
@@ -38,7 +39,12 @@ export default function PoolBuilder() {
   const reservedKg = d.allocations.reduce((a, l) => a + l.kg, 0);
   const { projected } = loadProfit({ allocations: d.allocations, buyerRatePaise: d.pool.buyerRatePaise, buyerDeductionPaise: 0, observations: [], costs: d.costs });
   const err = reserve.error ?? lock.error ?? release.error ?? invite.error;
-  const sellers = (listings.data ?? []).filter((l) => l.gradeCode === d.pool.gradeCode);
+  // Sellers who listed stock, plus sellers whose offers I accepted (one entry per business).
+  const fromAccepted = (accepted.data ?? []).map((a) => ({ id: a.id, sellerOrgId: a.sellerOrgId, sellerName: a.sellerName, area: a.area,
+    gradeCode: a.gradeCode, qtyKg: a.qtyKg, netRatePaise: a.netRatePaise, verifiedTrades: a.verifiedTrades }));
+  const sellers = [...fromAccepted, ...(listings.data ?? [])]
+    .filter((l) => l.gradeCode === d.pool.gradeCode)
+    .filter((l, i, all) => all.findIndex((x) => x.sellerOrgId === l.sellerOrgId) === i);
 
   return (
     <Screen

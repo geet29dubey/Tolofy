@@ -8,6 +8,7 @@ import { gradeLabel } from '@/features/catalogue/labels';
 import { CountdownLabel } from '@/features/market/components/Countdown';
 import { InvitationCard } from '@/features/market/components/InvitationCard';
 import { RequirementCard } from '@/features/market/components/RequirementCard';
+import { ContactActions } from '@/features/market/components/ContactActions';
 import { useCanBuy, useInvitations, useListings, useMarketApi, useMarketMutation, useMarketRequirements, useMyOffers, useMyRequirements } from '@/features/market/hooks';
 import { useIsOnline } from '@/hooks/useNetwork';
 import { RatesView } from '@/features/trust/RatesView';
@@ -86,6 +87,16 @@ function Offers() {
             </View>
           </View>
           <StateText label={tDynamic(t, `market.status.${o.status}`)} open={o.status === 'open'} />
+          {o.status === 'accepted' ? (
+            <View style={styles.list}>
+              <AppText variant="bodyStrong">{t('market.sellerAccepted', { name: o.buyerName ?? '' })}</AppText>
+              {o.buyerArea ? <AppText variant="secondary">{t('market.deliverTo', { area: o.buyerArea })}</AppText> : null}
+              <AppText variant="secondary">{t('market.sellerNote')}</AppText>
+              <ContactActions phone={o.buyerPhone} testID="buyer"
+                message={t('market.sellerMessage', { name: o.buyerName ?? '', qty: formatTonnesOrKg(o.qtyKg), material: gradeLabel(t, o.gradeCode),
+                  rate: o.netRatePaise != null ? ` @ ${formatRate(o.netRatePaise / 100)}` : '' })} />
+            </View>
+          ) : null}
           {o.status === 'open' ? <CountdownLabel expiresAt={o.expiresAt} /> : null}
           {o.status === 'open' ? <Button variant="secondary" label={t('market.withdraw')} onPress={() => withdraw.mutate(o.id)} testID={`withdraw-${o.gradeCode}`} /> : null}
         </Card>

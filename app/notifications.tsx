@@ -14,6 +14,7 @@ interface Item { id: string; kind: string; params: Record<string, unknown>; crea
 const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   pool_invitation: 'git-merge-outline', requirement_expiring: 'time-outline', dispute_raised: 'chatbubbles-outline',
   dues_reminder: 'wallet-outline', pickup_update: 'home-outline', subscription_renewal: 'card-outline',
+  offer_accepted: 'checkmark-circle-outline',
 };
 
 /** In-app inbox: every notification lands here, whatever channels delivered it. */

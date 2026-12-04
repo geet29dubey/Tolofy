@@ -86,6 +86,12 @@ export function normaliseIndianMobile(input: string): string | null {
   return `+91${local}`;
 }
 
+/** Shows a stored Indian mobile number as +91 98100 00001 (accepts 91…, +91… or 10 digits). */
+export function formatIndianPhone(phone: string): string {
+  const local = phone.replace(/\D/g, '').slice(-10);
+  return local.length === 10 ? `+91 ${local.slice(0, 5)} ${local.slice(5)}` : phone;
+}
+
 /** Weights above a tonne read better in tonnes: 8,200 kg → "8.2 t". */
 export function formatTonnesOrKg(kg: number): string {
   return kg >= 1000 ? `${formatIndianNumber(kg / 1000, 1)} t` : formatKg(kg);

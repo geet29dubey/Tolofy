@@ -12,5 +12,8 @@ export function whatsappUrl(text: string, phoneE164?: string | null): string {
   return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 }
 
+/** Opens the phone dialler. */
+export const telUrl = (phone: string): string => `tel:+91${phone.replace(/\D/g, '').slice(-10)}`;
+
 export const weighmentUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/w/${token}`;
 export const reputationUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/rep/${token}`;

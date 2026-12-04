@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
+  AcceptedOffer,
   Listing,
   MarketRequirement,
   MatchedOffer,
@@ -19,6 +20,11 @@ export interface MarketApi {
   reconfirmRequirement(id: string): Promise<string>;
   withdrawRequirement(id: string): Promise<void>;
   matchOffers(requirementId: string, includeSmall: boolean): Promise<MatchedOffer[]>;
+  /** Buyer: accept or decline an offer on one of my requirements. */
+  acceptOffer(offerId: string): Promise<void>;
+  declineOffer(offerId: string): Promise<void>;
+  /** Buyer: offers I accepted (with the seller's number), optionally for one requirement. */
+  acceptedOffers(requirementId?: string): Promise<AcceptedOffer[]>;
   myOffers(): Promise<MyOffer[]>;
   makeOffer(o: NewOffer, idempotencyKey: string): Promise<string>;
   withdrawOffer(id: string): Promise<void>;
@@ -83,7 +89,18 @@ export function supabaseMarketApi(sb: SupabaseClient): MarketApi {
       const rows = await rpc<Row[]>(sb, 'my_offers');
       return rows.map((r) => ({
         id: s(r.id), requirementId: ns(r.requirement_id), gradeCode: s(r.grade_code), qtyKg: n(r.qty_kg), netRatePaise: nn(r.net_rate_paise),
-        collectionDate: s(r.collection_date), status: s(r.status) as MyOffer['status'], expiresAt: s(r.expires_at), buyerName: ns(r.buyer_name), sample: !!r.sample,
+        collectionDate: s(r.collection_date), status: s(r.status) as MyOffer['status'], expiresAt: s(r.expires_at), buyerName: ns(r.buyer_name),
+        buyerPhone: ns(r.buyer_phone), buyerArea: ns(r.buyer_area), sample: !!r.sample,
+      }));
+    },
+    acceptOffer: (id) => rpc<void>(sb, 'accept_offer', { p_offer: id }),
+    declineOffer: (id) => rpc<void>(sb, 'decline_offer', { p_offer: id }),
+    async acceptedOffers(requirementId) {
+      const rows = await rpc<Row[]>(sb, 'my_accepted_offers', { p_requirement: requirementId ?? null });
+      return rows.map((r) => ({
+        id: s(r.id), requirementId: s(r.requirement_id), sellerOrgId: s(r.seller_org_id), sellerName: s(r.seller_name), sellerPhone: ns(r.seller_phone),
+        area: s(r.area), gradeCode: s(r.grade_code), qtyKg: n(r.qty_kg), netRatePaise: nn(r.net_rate_paise), collectionDate: s(r.collection_date),
+        acceptedAt: s(r.accepted_at), verifiedTrades: n(r.verified_trades), sample: !!r.sample,
       }));
     },
     makeOffer: (o, key) =>
