@@ -6,6 +6,7 @@ import { AppText, Button, Card, Chip, MaterialPicker, Screen, TextField } from '
 import { gradeLabel } from '@/features/catalogue/labels';
 import { istDateAhead } from '@/features/market/compute';
 import { useMarketRequirements } from '@/features/market/hooks';
+import { isSubscriptionError, NeedsTrader } from '@/features/trader/components';
 import { useTraderMutation } from '@/features/trader/hooks';
 import { formatRate, formatTonnesOrKg } from '@/lib/format';
 import { useTheme } from '@/theme';
@@ -67,7 +68,7 @@ export default function NewPool() {
       <Card>
         {[2, 3, 5, 7].map((d) => <Chip key={d} label={`+${d}`} selected={dayAhead === d} onPress={() => setDayAhead(d)} />)}
       </Card>
-      {create.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${create.error.message}`}</AppText> : null}
+      {isSubscriptionError(create.error) ? <NeedsTrader /> : create.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${create.error.message}`}</AppText> : null}
     </Screen>
   );
 }
