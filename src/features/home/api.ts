@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { CollectorHomeMe, CollectorIdentity, HouseholdMe, OpenPickup, Pickup, SocietyDrive } from './types';
+import type { CollectorHomeMe, CollectorIdentity, HouseholdMe, OpenPickup, Pickup, SocietyDrive, HouseholdRate } from './types';
 import type { CollectorAction, HouseholdAction } from './rules';
 
 export interface NewPickup {
@@ -14,6 +14,7 @@ export interface NewPickup {
 export interface HomeApi {
   readonly isSample: boolean;
   me(): Promise<HouseholdMe | null>;
+  rateList(): Promise<HouseholdRate[]>;
   setup(p: { displayName: string; address: string; pincode: string; locality: string }): Promise<void>;
   setKabadiwala(ref: string | null): Promise<void>;
   drives(pincode: string): Promise<SocietyDrive[]>;
@@ -68,6 +69,14 @@ const toPickup = (r: Row): Pickup => ({
 export function supabaseHomeApi(sb: SupabaseClient): HomeApi {
   return {
     isSample: false,
+    async rateList() {
+      const rows = await rpc<Row[]>(sb, 'household_rate_list');
+      return rows.map((r) => {
+        const l = r.local as Row | null;
+        return { gradeCode: s(r.grade_code), materialCode: s(r.material_code), kabadiwalaRatePaise: nn(r.kabadiwala_rate_paise),
+          local: l ? { lowPaise: n(l.low_paise), medianPaise: n(l.median_paise), highPaise: n(l.high_paise) } : null };
+      });
+    },
     async me() {
       try {
         const r = await rpc<Row>(sb, 'household_me');

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router, Stack } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button, Card, Chip, MaterialPicker, Screen, TextField } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
+import { activeMaterials } from '@/features/catalogue/seed';
 import { HomeGate } from '@/features/home/HomeGate';
 import { useHomeApi, useHomeMutation, useHouseholdMe } from '@/features/home/hooks';
 import { BLOCKED_ITEMS } from '@/features/home/rules';
@@ -37,6 +38,8 @@ function Inner() {
   const p = useTheme();
   const api = useHomeApi();
   const me = useHouseholdMe();
+  const { material } = useLocalSearchParams<{ material?: string }>();
+  const [onlyMaterial, setOnlyMaterial] = useState<string | null>(material && activeMaterials().some((m) => m.id === material) ? material : null);
   const addr = me.data?.addresses[0];
   const drives = useQuery({ queryKey: ['home', 'drives', addr?.pincode], queryFn: () => api.drives(addr!.pincode), enabled: !!addr });
   const [grade, setGrade] = useState<string[]>([]);
@@ -66,7 +69,9 @@ function Inner() {
 
       <Card>
         <AppText variant="bodyStrong">{t('household.allowed')}</AppText>
-        <MaterialPicker selected={grade} onChange={setGrade} multiple={false} />
+        <MaterialPicker selected={grade} onChange={setGrade} multiple={false}
+          materials={onlyMaterial ? activeMaterials().filter((m) => m.id === onlyMaterial) : undefined} />
+        {onlyMaterial ? <Button variant="secondary" label={t('household.showAll')} onPress={() => setOnlyMaterial(null)} testID="hh-show-all" /> : null}
         <View style={styles.row}>
           <View style={styles.flex}>
             <TextField testID="hh-kg" label={t('household.estKg')} value={kg} onChangeText={(v) => setKg(v.replace(/[^\d.]/g, ''))} keyboardType="decimal-pad" />

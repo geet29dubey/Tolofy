@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { AmountText, AppText, Button, Card } from '@/components/ui';
+import { AmountText, AppText, Button, Card, MaterialThumb } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
 import { tDynamic } from '@/i18n/dynamic';
 import { formatTonnesOrKg } from '@/lib/format';
@@ -14,6 +14,7 @@ export function RequirementCard({ r }: { r: MarketRequirement }) {
   return (
     <Card testID={`req-${r.buyerName}`}>
       <View style={styles.head}>
+        <MaterialThumb code={r.gradeCode} size={56} />
         <View style={styles.flex}>
           <AppText variant="title">{gradeLabel(t, r.gradeCode)}</AppText>
           <AppText variant="secondary">{`${r.buyerName} · ${r.deliveryArea}`}</AppText>

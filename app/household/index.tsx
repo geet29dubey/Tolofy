@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { router, Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { AppHeader, AmountText, AppText, BilingualLabel, Button, Card, EmptyState, Screen, TextField } from '@/components/ui';
+import { AppHeader, AmountText, AppText, BilingualLabel, Button, Card, EmptyState, MaterialThumb, Screen, TextField } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
+import { activeMaterials } from '@/features/catalogue/seed';
 import { CollectorCard } from '@/features/home/CollectorCard';
 import { HomeGate } from '@/features/home/HomeGate';
 import { useHomeMutation, useHouseholdMe, useMyPickups } from '@/features/home/hooks';
 import { tDynamic } from '@/i18n/dynamic';
 import { formatDate } from '@/lib/format';
-import { space, useTheme } from '@/theme';
+import { radius, space, useTheme } from '@/theme';
 
 export default function HouseholdHome() {
   return (
@@ -33,6 +34,19 @@ function Inner() {
       <Screen topInset={false} footer={<Button icon="add-circle" label={t('household.book')} onPress={() => router.push('/household/book')} testID="hh-book" />}>
         <AppText variant="heading">{t('home.greeting', { name: me.data?.displayName ?? '' })}</AppText>
         <AppText variant="secondary">{t('household.noFee')}</AppText>
+
+        <BilingualLabel i18nKey="household.sellTitle" variant="title" />
+        <AppText variant="secondary">{t('household.sellHint')}</AppText>
+        <View style={styles.grid}>
+          {activeMaterials().map((m) => (
+            <Pressable key={m.id} accessibilityRole="button" accessibilityLabel={tDynamic(t, m.labelKey)} testID={`hh-sell-${m.id}`}
+              onPress={() => router.push(`/household/book?material=${m.id}`)} style={[styles.tile, { backgroundColor: p.surface, borderColor: p.border }]}>
+              <MaterialThumb code={m.id} size={112} />
+              <AppText variant="bodyStrong" align="center">{tDynamic(t, m.labelKey)}</AppText>
+            </Pressable>
+          ))}
+        </View>
+        <Button variant="secondary" icon="pricetags-outline" label={t('household.rateList')} onPress={() => router.push('/household/rates')} testID="hh-rates" />
 
         <Card>
           <BilingualLabel i18nKey="household.myKabadiwala" variant="title" />
@@ -73,4 +87,9 @@ function Inner() {
   );
 }
 
-const styles = StyleSheet.create({ row: { flexDirection: 'row', gap: space.md, alignItems: 'center' }, flex: { flex: 1, gap: 2 } });
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: space.md, alignItems: 'center' },
+  flex: { flex: 1, gap: 2 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  tile: { flexBasis: '45%', flexGrow: 1, alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.lg, borderWidth: 1 },
+});

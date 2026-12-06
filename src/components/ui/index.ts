@@ -20,3 +20,4 @@ export * from './WeightText';
 export * from './ChoiceRow';
 export * from './PadField';
 export * from './ProgressBar';
+export * from './MaterialThumb';

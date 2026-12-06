@@ -1,6 +1,6 @@
 import { Linking, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { AppText, BilingualLabel, Button, Card, Logo } from '@/components/ui';
+import { AppText, BilingualLabel, Button, Card, Logo, MaterialThumb } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
 import { tDynamic } from '@/i18n/dynamic';
 import { formatDate, formatRate } from '@/lib/format';
@@ -25,6 +25,7 @@ export function StorefrontView({ s, actions = true }: { s: PublicStorefront; act
           <View style={styles.chips}>
             {s.materials.map((m) => (
               <View key={m.code} style={styles.chip}>
+                <MaterialThumb code={m.code} size={36} />
                 <AppText variant="bodyStrong" color={colors.koyla}>{m.name ?? gradeLabel(t, m.code)}</AppText>
               </View>
             ))}
@@ -86,7 +87,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.cream, borderColor: colors.ret, borderWidth: 2, borderRadius: radius.lg, padding: space.lg, gap: space.md },
   section: { backgroundColor: colors.ret, gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chip: { backgroundColor: colors.cream, borderRadius: radius.pill, paddingHorizontal: space.md, paddingVertical: space.xs },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: space.sm, backgroundColor: colors.cream, borderRadius: radius.pill, paddingLeft: space.xs, paddingRight: space.md, paddingVertical: space.xs },
   rateRow: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
   actions: { flexDirection: 'row', gap: space.md },
   flex: { flex: 1 },

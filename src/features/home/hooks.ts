@@ -18,6 +18,10 @@ export const useHouseholdMe = () => {
   const api = useHomeApi();
   return useQuery({ queryKey: ['home', 'me'], queryFn: () => api.me(), enabled: homeEnabled() });
 };
+export const useHouseholdRates = () => {
+  const api = useHomeApi();
+  return useQuery({ queryKey: ['home', 'rates'], queryFn: () => api.rateList(), enabled: homeEnabled() });
+};
 export const useMyPickups = () => {
   const api = useHomeApi();
   return useQuery({ queryKey: ['home', 'pickups'], queryFn: () => api.myPickups(), enabled: homeEnabled(), refetchInterval: 30_000 });

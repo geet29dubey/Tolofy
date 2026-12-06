@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { tid } from './helpers';
+import { axe, tid } from './helpers';
 
 /** Runs only against a build with EXPO_PUBLIC_FEATURE_HOME=true (npm run e2e:home). */
 test.skip(process.env.E2E_FEATURE_HOME !== 'true', 'Tolofy Home is switched off in this build');
@@ -26,4 +26,43 @@ test('household books and is protected from blocked items', async ({ page }) => 
   await tid(page, 'hh-add').click();
   await tid(page, 'hh-request').click();
   await expect(tid(page, 'hh-state')).toHaveText('Looking for a collector');
+});
+
+test('household sees material pictures and an indicative rate list', async ({ page }) => {
+  await page.goto('/');
+  await tid(page, 'choose-en').click();
+  await tid(page, 'phone-input').fill('9876533333');
+  await tid(page, 'send-otp').click();
+  await tid(page, 'otp-input').fill('123456');
+  await tid(page, 'verify-otp').click();
+  await tid(page, 'consent-privacy').click();
+  await tid(page, 'agree').click();
+  await tid(page, 'account-household').click();
+  await tid(page, 'hh-name').fill('Verma family');
+  await tid(page, 'hh-address').fill('House 4');
+  await tid(page, 'hh-pincode').fill('110092');
+  await tid(page, 'hh-locality').fill('Shahdara');
+  await tid(page, 'household-save').click();
+
+  // Picture grid: tapping Metal opens booking with only metal grades.
+  await expect(tid(page, 'hh-sell-paper').locator('img')).toHaveCount(1);
+  await tid(page, 'hh-sell-metal').click();
+  await expect(tid(page, 'grade-copper')).toBeVisible();
+  await expect(tid(page, 'grade-gatta')).toHaveCount(0);
+  await tid(page, 'hh-show-all').click();
+  await expect(tid(page, 'grade-gatta')).toBeVisible();
+  await page.goBack();
+
+  // Rate list: indicative note, local ranges, search and material filter.
+  await tid(page, 'hh-rates').click();
+  await expect(page.getByText('Tolofy does not set or promise prices')).toBeVisible();
+  await expect(tid(page, 'rate-akhbaar')).toContainText('Near you');
+  await tid(page, 'rates-plastic').click();
+  await expect(tid(page, 'rate-akhbaar')).toHaveCount(0);
+  await expect(tid(page, 'rate-pet_clear')).toBeVisible();
+  await tid(page, 'rates-all').click();
+  await tid(page, 'rates-search').fill('copper');
+  await expect(tid(page, 'rate-copper')).toBeVisible();
+  await expect(tid(page, 'rate-iron')).toHaveCount(0);
+  expect(await axe(page)).toEqual([]);
 });

@@ -79,6 +79,17 @@ export interface HouseholdMe {
   myKabadiwala: CollectorIdentity | null;
 }
 
+/** One row of the household rate list. Indicative only; the rate is agreed at the door after weighing. */
+export interface HouseholdRate {
+  gradeCode: string;
+  materialCode: string;
+  /** Rate my Kabadiwala publishes on a live storefront, if any. */
+  kabadiwalaRatePaise: number | null;
+  /** What collectors near me paid in the last three completed months; null when there is too little data. */
+  local: { lowPaise: number; medianPaise: number; highPaise: number } | null;
+  sample?: boolean;
+}
+
 export interface SocietyDrive {
   id: string;
   societyName: string;

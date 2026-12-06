@@ -81,8 +81,23 @@ const eligible = (st: DevHome, org: string, p: DevPickup) => {
   return !!c && c.accepts && c.pincodes.includes(p.pincode);
 };
 
+/** Sample rate list for development, labelled (sample) on screen. Paise per kg. */
+const SAMPLE_RATES: Record<string, [string, number | null, [number, number, number] | null]> = {
+  akhbaar: ['paper', 1400, [1200, 1400, 1600]], gatta: ['paper', 1000, [800, 1000, 1150]], mixed_paper: ['paper', null, [600, 700, 900]],
+  pet_clear: ['plastic', 1800, [1500, 1800, 2200]], hdpe_mixed: ['plastic', null, [1400, 1700, 2000]], pp_mixed: ['plastic', null, null],
+  iron: ['metal', 2800, [2500, 2800, 3200]], aluminium: ['metal', 11000, [9500, 11000, 12500]], copper: ['metal', null, [52000, 58000, 64000]],
+  brass: ['metal', null, [32000, 36000, 40000]], glass_mixed: ['glass', null, [100, 200, 300]],
+};
+
 export const devHomeApi: HomeApi = {
   isSample: true,
+  async rateList() {
+    const mine = (await load()).households[me()]?.preferredOrg ?? null;
+    return Object.entries(SAMPLE_RATES).map(([gradeCode, [materialCode, k, l]]) => ({
+      gradeCode, materialCode, kabadiwalaRatePaise: mine ? k : null,
+      local: l ? { lowPaise: l[0], medianPaise: l[1], highPaise: l[2] } : null, sample: true,
+    }));
+  },
   async me() {
     const h = (await load()).households[me()];
     if (!h) return null;
