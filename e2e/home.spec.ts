@@ -90,3 +90,25 @@ test.describe('household location', () => {
     await expect(tid(page, 'hh-sell-paper')).toBeVisible();
   });
 });
+
+test('household can sign out from Settings', async ({ page }) => {
+  await page.goto('/');
+  await tid(page, 'choose-en').click();
+  await tid(page, 'phone-input').fill('9876544444');
+  await tid(page, 'send-otp').click();
+  await tid(page, 'otp-input').fill('123456');
+  await tid(page, 'verify-otp').click();
+  await tid(page, 'consent-privacy').click();
+  await tid(page, 'agree').click();
+  await tid(page, 'account-household').click();
+  await tid(page, 'hh-name').fill('Gupta family');
+  await tid(page, 'hh-address').fill('House 9');
+  await tid(page, 'hh-pincode').fill('110092');
+  await tid(page, 'hh-locality').fill('Shahdara');
+  await tid(page, 'household-save').click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await tid(page, 'sign-out').click();
+  await expect(page).toHaveURL(/onboarding\/phone/);
+  await page.reload();
+  await expect(tid(page, 'phone-input')).toBeVisible();
+});

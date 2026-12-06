@@ -40,7 +40,12 @@ class SupabaseAuthService implements AuthService {
     return { userId: data.user.id };
   }
   async signOut() {
-    await this.sb.auth.signOut();
+    const { error } = await this.sb.auth.signOut();
+    if (error) {
+      logAuthError('signOut', error);
+      // The server could not be reached or refused: still forget the session on this device.
+      await this.sb.auth.signOut({ scope: 'local' });
+    }
   }
 }
 

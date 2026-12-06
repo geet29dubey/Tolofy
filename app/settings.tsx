@@ -23,7 +23,7 @@ export default function SettingsScreen() {
   const { t } = useTranslation();
   const p = useTheme();
   const { themeMode, setThemeMode, quietHours, setQuietHours, pushEnabled, setPushEnabled } = useSettingsStore();
-  const { consents, setConsents, signOut } = useSessionStore();
+  const { consents, setConsents, signOut, accountType } = useSessionStore();
   const qc = useQueryClient();
 
   const loadSample = async () => {
@@ -50,15 +50,36 @@ export default function SettingsScreen() {
   };
 
   const doSignOut = async () => {
-    const { repo } = await getLocalDb();
-    const pending = await repo.outboxCounts();
-    // Never drop entries that have not reached the server yet.
-    if (pending.queued + pending.failed > 0) {
-      notify(t('settings.signOutBlocked', { n: pending.queued + pending.failed }));
-      return;
+    let repo: Awaited<ReturnType<typeof getLocalDb>>['repo'] | null = null;
+    try {
+      repo = (await getLocalDb()).repo;
+      const pending = await repo.outboxCounts();
+      const n = pending.queued + pending.failed;
+      // Business entries not yet on the server would be lost: ask first. A household account never
+      // sends ledger entries, so anything left over belongs to an earlier account on this device.
+      if (n > 0 && accountType !== 'household') {
+        const ok = await confirmAsync({
+          title: t('settings.signOut'),
+          message: t('settings.signOutPending', { n }),
+          confirmLabel: t('settings.signOutAnyway'),
+          cancelLabel: t('common.cancel'),
+          destructive: true,
+        });
+        if (!ok) return;
+      }
+    } catch (e) {
+      if (__DEV__) console.warn('[settings] could not check unsent entries', e);
     }
-    await getAuthService().signOut();
-    await repo.wipe();
+    try {
+      await getAuthService().signOut();
+    } catch (e) {
+      if (__DEV__) console.warn('[settings] sign out on server failed; signing out on this device', e);
+    }
+    try {
+      await repo?.wipe();
+    } catch (e) {
+      if (__DEV__) console.warn('[settings] could not clear local data', e);
+    }
     qc.clear();
     signOut();
     router.replace('/');
