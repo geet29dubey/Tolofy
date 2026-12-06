@@ -104,6 +104,7 @@ export const en = {
   },
   home: {
     greeting: 'Namaste, {{name}}',
+    greetingPlain: 'Namaste',
     todayBuys: "Today's buys",
     todaySales: "Today's sales",
     toReceive: 'To receive',

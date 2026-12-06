@@ -32,7 +32,7 @@ function Inner() {
     <>
       <Stack.Screen options={{ headerShown: true, header: () => <AppHeader showProfile={false} /> }} />
       <Screen topInset={false} footer={<Button icon="add-circle" label={t('household.book')} onPress={() => router.push('/household/book')} testID="hh-book" />}>
-        <AppText variant="heading">{t('home.greeting', { name: me.data?.displayName ?? '' })}</AppText>
+        <AppText variant="heading">{me.data?.displayName ? t('home.greeting', { name: me.data.displayName }) : t('home.greetingPlain')}</AppText>
         <AppText variant="secondary">{t('household.noFee')}</AppText>
 
         <BilingualLabel i18nKey="household.sellTitle" variant="title" />

@@ -107,6 +107,7 @@ export const hi: Resources = {
   },
   home: {
     greeting: 'नमस्ते, {{name}}',
+    greetingPlain: 'नमस्ते',
     todayBuys: 'आज की खरीद',
     todaySales: 'आज की बिक्री',
     toReceive: 'लेना है',

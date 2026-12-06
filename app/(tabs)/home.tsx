@@ -12,8 +12,7 @@ import { useSessionStore } from '@/stores/session';
 import { space } from '@/theme';
 
 export default function HomeTab() {
-  const { t, i18n } = useTranslation();
-  const other = i18n.language === 'en' ? 'hi' : 'en';
+  const { t } = useTranslation();
   const name = useSessionStore((s) => s.profile?.name ?? '');
   const { today, duesSummary, stock } = useLedger();
   const invites = useInvitations();
@@ -22,7 +21,7 @@ export default function HomeTab() {
 
   return (
     <Screen topInset={false}>
-      <AppText variant="heading">{t('home.greeting', { name })}</AppText>
+      <AppText variant="heading">{name ? t('home.greeting', { name }) : t('home.greetingPlain')}</AppText>
       <SyncStatus />
       <View style={styles.row}>
         <Card style={styles.flex} testID="today-buys">
@@ -69,10 +68,10 @@ export default function HomeTab() {
       <Button variant="secondary" icon="mic" label={t('voice.title')} onPress={() => router.push('/ledger/voice')} testID="home-voice" />
       <View style={styles.row}>
         <View style={styles.flex}>
-          <Button label={t('ledger.buy')} subLabel={t('ledger.buy', { lng: other })} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'buy' } })} testID="home-buy" />
+          <Button label={t('ledger.buy')} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'buy' } })} testID="home-buy" />
         </View>
         <View style={styles.flex}>
-          <Button label={t('ledger.sell')} subLabel={t('ledger.sell', { lng: other })} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'sell' } })} testID="home-sell" />
+          <Button label={t('ledger.sell')} onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'sell' } })} testID="home-sell" />
         </View>
       </View>
     </Screen>

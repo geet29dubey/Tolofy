@@ -141,7 +141,7 @@ The Jest suite runs the on-device repository and sync engine against real SQLite
 
 - Colours come only from `src/theme/colors.ts`. Components read semantic roles from `palette.ts`.
 - `src/__tests__/contrast.test.ts` fails the build if any text pair drops below WCAG AA. Copper (`taamba`) is only 2.98:1 on `raat`, so in dark mode copper is a non-text accent and figures use `ret`.
-- `BilingualLabel` shows Hindi and English together; Hindi is never smaller than the English beside it.
+- Every screen follows the language the person chose (the हिं / EN toggle in the header switches it). Only the first language-choice screen shows both. `BilingualLabel` now renders the selected language only.
 - `StatusChip` always pairs a colour with an icon and a word.
 - Body text is at least 16 sp; weight and amount figures use Outfit 700 at 18–40 sp.
 - Copy tests block "vendor", "guaranteed best price", "save the planet" and EPR claims.

@@ -23,10 +23,15 @@ describe('AmountText', () => {
 });
 
 describe('BilingualLabel', () => {
-  it('shows both languages', async () => {
+  it('shows only the selected language', async () => {
+    await i18n.changeLanguage('en');
     await render(<BilingualLabel i18nKey="tabs.hisaab" />);
     expect(screen.getByText('Hisaab')).toBeTruthy();
+    expect(screen.queryByText('हिसाब')).toBeNull();
+    await i18n.changeLanguage('hi');
+    await render(<BilingualLabel i18nKey="tabs.hisaab" />);
     expect(screen.getByText('हिसाब')).toBeTruthy();
+    expect(screen.queryByText('Hisaab')).toBeNull();
   });
 });
 

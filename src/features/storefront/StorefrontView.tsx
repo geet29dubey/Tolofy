@@ -26,7 +26,7 @@ export function StorefrontView({ s, actions = true }: { s: PublicStorefront; act
             {s.materials.map((m) => (
               <View key={m.code} style={styles.chip}>
                 <MaterialThumb code={m.code} size={36} />
-                <AppText variant="bodyStrong" color={colors.koyla}>{m.name ?? gradeLabel(t, m.code)}</AppText>
+                <AppText variant="bodyStrong" color={colors.koyla}>{localName(t, m.code, m.name)}</AppText>
               </View>
             ))}
           </View>
@@ -49,7 +49,7 @@ export function StorefrontView({ s, actions = true }: { s: PublicStorefront; act
         <Section titleKey="storefront.rates">
           {rateEntries.map(([code, paise]) => (
             <View key={code} style={styles.rateRow}>
-              <AppText color={colors.koyla}>{s.materials.find((m) => m.code === code)?.name ?? gradeLabel(t, code)}</AppText>
+              <AppText color={colors.koyla}>{localName(t, code, s.materials.find((m) => m.code === code)?.name)}</AppText>
               <AppText variant="bodyStrong" color={colors.taambaDeep}>
                 {`${formatRate(paise / 100)}${s.sample ? ` ${t('common.sample')}` : ''}`}
               </AppText>
@@ -81,6 +81,12 @@ function Section({ titleKey, children }: { titleKey: 'storefront.collects' | 'st
       {children}
     </Card>
   );
+}
+
+/** Name in the app's language; the server's stored name only for grades the app does not know yet. */
+function localName(t: Parameters<typeof gradeLabel>[0], code: string, serverName?: string | null): string {
+  const local = gradeLabel(t, code);
+  return local !== code ? local : (serverName ?? code);
 }
 
 const styles = StyleSheet.create({

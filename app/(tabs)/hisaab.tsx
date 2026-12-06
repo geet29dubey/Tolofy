@@ -11,8 +11,7 @@ import { space } from '@/theme';
 type Filter = 'all' | 'buy' | 'sell';
 
 export default function HisaabTab() {
-  const { t, i18n } = useTranslation();
-  const other = i18n.language === 'en' ? 'hi' : 'en'; // buttons show both languages
+  const { t } = useTranslation();
   const { entries, isLoading } = useLedger();
   const [filter, setFilter] = useState<Filter>('all');
   const shown = filter === 'all' ? entries : entries.filter((e) => e.direction === filter);
@@ -24,11 +23,11 @@ export default function HisaabTab() {
       footer={
         <View style={styles.footer}>
           <View style={styles.flex}>
-            <Button label={t('ledger.buy')} subLabel={t('ledger.buy', { lng: other })}
+            <Button label={t('ledger.buy')}
               onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'buy' } })} testID="new-buy" />
           </View>
           <View style={styles.flex}>
-            <Button label={t('ledger.sell')} subLabel={t('ledger.sell', { lng: other })}
+            <Button label={t('ledger.sell')}
               onPress={() => router.push({ pathname: '/ledger/new', params: { direction: 'sell' } })} testID="new-sell" />
           </View>
         </View>

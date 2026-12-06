@@ -91,7 +91,7 @@ export default function PublicReceipt() {
             </>
           ) : (
             <>
-              <Button label={t('receipt.confirm')} subLabel={t('receipt.confirm', { lng: lang === 'en' ? 'hi' : 'en' })} onPress={() => ack.mutate('confirmed')} loading={ack.isPending} testID="ack-confirm" />
+              <Button label={t('receipt.confirm')} onPress={() => ack.mutate('confirmed')} loading={ack.isPending} testID="ack-confirm" />
               <Button variant="secondary" label={t('receipt.dispute')} onPress={() => setDisputing(true)} testID="ack-dispute" />
             </>
           )}
