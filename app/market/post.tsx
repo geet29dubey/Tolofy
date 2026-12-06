@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button, Card, ChoiceRow, MaterialPicker, Screen, TextField } from '@/components/ui';
 import { useMarketMutation } from '@/features/market/hooks';
+import { UseLocationButton } from '@/features/location/UseLocationButton';
 import type { FreightTerms } from '@/features/market/types';
 import { tDynamic } from '@/i18n/dynamic';
 import { useSessionStore } from '@/stores/session';
@@ -74,6 +75,11 @@ export default function PostRequirement() {
       <AppText variant="bodyStrong">{t('market.freightTerms')}</AppText>
       <ChoiceRow options={['buyer_pays', 'seller_pays', 'shared'] as const} value={freight} onChange={setFreight} label={(f) => tDynamic(t, `market.freight.${f}`)} />
       <TextField label={t('market.payment')} value={days} onChangeText={(v) => setDays(v.replace(/\D/g, ''))} keyboardType="number-pad" error={e('days')} />
+      <UseLocationButton testID="post-use-location" onPlace={(pl) => {
+        if (pl.pincode) setPincode(pl.pincode);
+        const a = pl.locality ?? pl.city;
+        if (a) setArea(a);
+      }} />
       <TextField label={t('market.deliveryPincode')} value={pincode} onChangeText={(v) => setPincode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} error={e('pincode')} />
       <TextField label={t('market.deliveryArea')} value={area} onChangeText={setArea} error={e('area')} />
       <AppText variant="secondary">{t('market.postNote')}</AppText>

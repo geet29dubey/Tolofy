@@ -66,3 +66,27 @@ test('household sees material pictures and an indicative rate list', async ({ pa
   await expect(tid(page, 'rate-iron')).toHaveCount(0);
   expect(await axe(page)).toEqual([]);
 });
+
+test.describe('household location', () => {
+  test.use({ geolocation: { latitude: 18.52, longitude: 73.85 }, permissions: ['geolocation'] });
+  test('household address can be filled from the current location', async ({ page }) => {
+    await page.route('https://nominatim.openstreetmap.org/**', (route) =>
+      route.fulfill({ json: { address: { postcode: '411001', suburb: 'Camp', road: 'MG Road', house_number: '7', city: 'Pune' } } }));
+    await page.goto('/');
+    await tid(page, 'choose-en').click();
+    await tid(page, 'phone-input').fill('9876566666');
+    await tid(page, 'send-otp').click();
+    await tid(page, 'otp-input').fill('123456');
+    await tid(page, 'verify-otp').click();
+    await tid(page, 'consent-privacy').click();
+    await tid(page, 'agree').click();
+    await tid(page, 'account-household').click();
+    await tid(page, 'hh-name').fill('Joshi family');
+    await tid(page, 'hh-use-location').click();
+    await expect(tid(page, 'hh-address')).toHaveValue('7, MG Road, Camp');
+    await expect(tid(page, 'hh-pincode')).toHaveValue('411001');
+    await expect(tid(page, 'hh-locality')).toHaveValue('Camp');
+    await tid(page, 'household-save').click();
+    await expect(tid(page, 'hh-sell-paper')).toBeVisible();
+  });
+});

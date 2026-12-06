@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components/ui';
 import { HomeGate } from '@/features/home/HomeGate';
 import { useHomeMutation } from '@/features/home/hooks';
+import { UseLocationButton } from '@/features/location/UseLocationButton';
 import { useSessionStore } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -23,6 +24,11 @@ export default function HouseholdSetup() {
         onPress={() => save.mutate(undefined, { onSuccess: () => { markReady(); router.replace('/household'); } })} />}>
         <BilingualLabel i18nKey="household.setupTitle" variant="heading" />
         <TextField testID="hh-name" label={t('household.name')} value={name} onChangeText={setName} autoCapitalize="words" />
+        <UseLocationButton testID="hh-use-location" onPlace={(pl) => {
+          if (pl.line) setAddress(pl.line);
+          if (pl.pincode) setPincode(pl.pincode);
+          if (pl.locality) setLocality(pl.locality);
+        }} />
         <TextField testID="hh-address" label={t('household.address')} value={address} onChangeText={setAddress} multiline />
         <TextField testID="hh-pincode" label={t('household.pincode')} value={pincode} onChangeText={(v) => setPincode(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={6} />
         <TextField testID="hh-locality" label={t('household.locality')} value={locality} onChangeText={setLocality} />

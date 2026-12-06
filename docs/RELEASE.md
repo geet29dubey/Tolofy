@@ -93,6 +93,7 @@ Automated on every push (`.github/workflows/ci.yml`): typecheck, lint, 125+ unit
 ## 5. Play Console: Data safety (summary)
 
 - **Collected:** phone number (account), name and business details, ledger records you enter, approximate area/pincode, photos you attach as evidence, voice is converted to text on the device's recogniser and not stored by Tolofy.
+- **Location (precise, optional):** read once, in the foreground, only when the person taps "Use my current location" on an address form. It is turned into an address on the device (Android/iOS geocoder) and only the resulting text fields the person reviews are saved. Coordinates are not stored or sent to Tolofy. Background location is blocked in `app.json`. On the web build the coordinates are sent once to OpenStreetMap Nominatim to look up the address. Declare it as "Location: approximate and precise, app functionality, optional, not shared".
 - **Shared:** only what you choose to share: receipts and weights by link, published storefront fields, market offers/listings, trust card by consent. No advertising, no sale of data.
 - **Security:** encrypted in transit; phone numbers and addresses encrypted at rest; row-level security per business.
 - **Deletion:** Settings → Delete my account (confirmed by SMS); data export in Settings → Download my data.

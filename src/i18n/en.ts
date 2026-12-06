@@ -733,6 +733,18 @@ export const en = {
     business: 'For my business',
     businessDesc: 'I collect, buy or trade scrap.',
   },
+  location: {
+    useCurrent: 'Use my current location',
+    filled: 'Filled from your location. Please check and correct anything that is wrong.',
+    noPincode: 'We found your area but not the pincode. Please type the pincode.',
+    privacy: 'Optional. Your location is used once to fill this form and is not stored. You can type the address instead.',
+    errors: {
+      denied: 'Location permission was not given. Type the address, or allow location in your settings.',
+      off: 'Location is switched off on this phone. Turn it on, or type the address.',
+      not_found: 'Could not find an address here. Please type it.',
+      failed: 'Could not get your location right now. Please type the address.',
+    },
+  },
   household: {
     setupTitle: 'Your home',
     name: 'Your name or family name',

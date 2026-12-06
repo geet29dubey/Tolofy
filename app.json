@@ -32,13 +32,12 @@
         "android.permission.POST_NOTIFICATIONS"
       ],
       "blockedPermissions": [
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.READ_CONTACTS",
         "android.permission.READ_SMS",
         "android.permission.RECEIVE_SMS",
         "android.permission.READ_PHONE_STATE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACCESS_BACKGROUND_LOCATION"
       ]
     },
     "web": {
@@ -102,6 +101,19 @@
           "photosPermission": "Tolofy lets you attach a photo of a weighbridge ticket as evidence.",
           "cameraPermission": "Tolofy uses the camera to photograph weighbridge tickets and material as evidence.",
           "microphonePermission": false
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tolofy uses your location only when you tap \"Use my current location\", to fill in your address. It is not stored. / जब आप \"मेरी अभी की लोकेशन लें\" दबाते हैं, तभी Tolofy आपका पता भरने के लिए लोकेशन लेता है। यह सेव नहीं होती।",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false,
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false
         }
       ]
     ]

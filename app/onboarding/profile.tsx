@@ -7,6 +7,7 @@ import { randomUUID } from 'expo-crypto';
 import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, MaterialPicker, Screen, TextField } from '@/components/ui';
 import { completeOnboarding } from '@/api/onboarding';
+import { UseLocationButton } from '@/features/location/UseLocationButton';
 import { useSessionStore } from '@/stores/session';
 import { useTheme } from '@/theme';
 
@@ -31,7 +32,7 @@ export default function ProfileScreen() {
     setOnboardingKey(k);
     return k;
   });
-  const { control, handleSubmit, formState } = useForm<Form>({
+  const { control, handleSubmit, formState, setValue } = useForm<Form>({
     resolver: zodResolver(schema),
     defaultValues: { name: '', pincode: '', area: '', materialIds: [] },
   });
@@ -54,6 +55,11 @@ export default function ProfileScreen() {
       <Controller control={control} name="name" render={({ field, fieldState }) => (
         <TextField testID="profile-name" label={t('profile.name')} value={field.value} onChangeText={field.onChange} onBlur={field.onBlur} autoCapitalize="words" error={fieldState.error ? t('profile.nameError') : undefined} />
       )} />
+      <UseLocationButton testID="profile-use-location" onPlace={(pl) => {
+        if (pl.pincode) setValue('pincode', pl.pincode, { shouldValidate: true });
+        const area = pl.locality ?? pl.city;
+        if (area) setValue('area', area, { shouldValidate: true });
+      }} />
       <Controller control={control} name="pincode" render={({ field, fieldState }) => (
         <TextField testID="profile-pincode" label={t('profile.pincode')} value={field.value} onChangeText={(v) => field.onChange(v.replace(/\D/g, ''))} onBlur={field.onBlur} keyboardType="number-pad" maxLength={6} error={fieldState.error ? t('profile.pincodeError') : undefined} />
       )} />
