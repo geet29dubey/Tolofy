@@ -1,0 +1,11 @@
+// Cloudflare (Workers static assets or `wrangler pages deploy`): serves the Expo web export in dist/.
+// Every unknown path returns index.html so links like /join/c/<token> and /r/<token> open in the app.
+{
+  "name": "tolofy",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "pages_build_output_dir": "./dist"
+}
