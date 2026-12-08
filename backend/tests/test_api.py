@@ -32,23 +32,26 @@ def auth(**kw):
 
 # ── State machines ────────────────────────────────────────────────────────────
 def test_pickup_happy_path():
-    path = ["requested", "accepted", "scheduled", "weighed", "customer_accepted", "payment_confirmed", "closed"]
+    path = ["requested", "assigned", "confirmed", "en_route", "weighed", "completed"]
     state = PICKUP.initial
     for nxt in path[1:]:
         state = PICKUP.transition(state, nxt)
-    assert state == "closed"
+    assert state == "completed"
 
 
-@pytest.mark.parametrize("src,dst", [("requested", "weighed"), ("closed", "requested"), ("weighed", "payment_confirmed"), ("cancelled", "accepted")])
+@pytest.mark.parametrize("src,dst", [("requested", "confirmed"), ("assigned", "weighed"), ("completed", "requested"),
+                                     ("weighed", "no_show"), ("cancelled", "assigned"), ("en_route", "requested")])
 def test_pickup_rejects_skips_and_reopening(src, dst):
     with pytest.raises(InvalidTransition):
         PICKUP.transition(src, dst)
 
 
-def test_pickup_branches():
-    assert PICKUP.can("requested", "cancelled")
-    assert PICKUP.can("scheduled", "missed") and PICKUP.can("missed", "scheduled")
-    assert PICKUP.can("weighed", "rejected") and PICKUP.can("weighed", "disputed")
+def test_pickup_reassignment_branches():
+    # decline / different collector send it back for a new collector; a no-show too
+    assert PICKUP.can("assigned", "requested") and PICKUP.can("confirmed", "requested")
+    assert PICKUP.can("confirmed", "no_show") and PICKUP.can("no_show", "requested")
+    assert PICKUP.can("weighed", "disputed") and PICKUP.can("disputed", "completed")
+    assert PICKUP.terminal == frozenset({"completed", "cancelled"})
 
 
 def test_trade_path_and_no_skipping_acceptance():

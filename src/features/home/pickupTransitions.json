@@ -1,0 +1,16 @@
+{
+  "_comment": "Copy of public.pickup_transitions, which the database enforces. backend/tests/test_pickup_pg.py checks this file, the backend and the database agree.",
+  "initial": "requested",
+  "terminal": ["completed", "cancelled"],
+  "transitions": {
+    "requested": ["assigned", "cancelled"],
+    "assigned": ["confirmed", "requested", "no_show", "cancelled"],
+    "confirmed": ["en_route", "requested", "no_show", "cancelled"],
+    "en_route": ["weighed", "no_show", "cancelled"],
+    "weighed": ["completed", "disputed"],
+    "completed": [],
+    "no_show": ["requested", "cancelled"],
+    "cancelled": [],
+    "disputed": ["completed", "cancelled"]
+  }
+}

@@ -38,7 +38,7 @@ jobs:
       - name: Backend unit tests
         run: cd backend && .venv/bin/pytest -q
       - name: Backend integration tests against migrated Postgres
-        run: bash supabase/tests/run-local.sh --with-db -- bash -c "cd backend && .venv/bin/pytest -q tests/test_billing_pg.py tests/test_notify_pg.py"
+        run: bash supabase/tests/run-local.sh --with-db -- bash -c "cd backend && .venv/bin/pytest -q tests/test_billing_pg.py tests/test_notify_pg.py tests/test_pickup_pg.py"
 
   e2e:
     name: End-to-end and accessibility (web build)

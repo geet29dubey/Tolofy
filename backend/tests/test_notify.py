@@ -9,7 +9,7 @@ from app.notify import routes
 from app.notify.dispatch import dispatch
 from app.notify.plan import Prefs, in_quiet_hours, plan_delivery
 from app.notify.repo import Due, MemoryNotifyRepo
-from app.notify.templates import TEMPLATES, render
+from app.notify.templates import TEMPLATES, WHATSAPP_PARAMS, render, whatsapp_params
 
 
 def utc_at_ist(h, m=0):
@@ -50,7 +50,8 @@ def test_templates_both_languages_have_every_kind():
         assert set(langs) == {"en", "hi"}, kind
         for lang in ("en", "hi"):
             title, body = render(kind, {"organiser": "Shakti", "kg": 500, "rate_paise": 1050, "count": 3, "due_paise": 1475000,
-                                        "counterparty": "Ramesh", "subject": "receipt", "state": "weighed"}, lang)
+                                        "counterparty": "Ramesh", "subject": "receipt", "state": "weighed", "buyer": "Shakti",
+                                        "collector": "Prakash", "date": "14/12", "window": "10:00-12:00"}, lang)
             assert title and body and "{" not in body
     assert "₹10.50" in render("pool_invitation", {"organiser": "S", "kg": 500, "rate_paise": 1050}, "en")[1]
     assert "₹14,750" in render("dues_reminder", {"count": 3, "due_paise": 1475000}, "en")[1]
@@ -73,6 +74,7 @@ class FakeWA:
 
     def send(self, phone, kind, lang, params):
         self.sent.append((phone, kind, lang))
+        self.params = params
 
 
 def due(id, kind="pool_invitation", consent=False, tokens=("ExponentPushToken[a]",), prefs=Prefs(), attempts=0):
@@ -91,6 +93,7 @@ def test_dispatch_sends_defers_skips_and_cleans_tokens():
     assert repo.marks["a"][1] == ["push", "whatsapp"] and repo.marks["b"][0] == "skipped"
     assert repo.revoked == ["ExponentPushToken[dead]"]
     assert wa.sent == [("+919800000001", "pool_invitation", "hi")]
+    assert wa.params == ["S", "1", "₹1"]  # template order, rupees formatted
 
     night = MemoryNotifyRepo(items=[due("d"), due("e", kind="pickup_update")])
     s2 = dispatch(night, FakePush(), None, now=utc_at_ist(23))
@@ -117,3 +120,32 @@ def test_dispatch_endpoint_needs_cron_secret():
         assert c.post("/v1/notifications/dispatch", headers={"X-Cron-Secret": "s3cret-cron-0123456789"}).json()["sent"] == 0
     finally:
         main.app.dependency_overrides.clear()
+
+
+def test_every_template_has_whatsapp_params_in_a_fixed_order():
+    assert set(WHATSAPP_PARAMS) == set(TEMPLATES)
+    p = {"pickup_id": "x", "collector": "Prakash", "date": "14/12", "window": "10:00-12:00"}
+    assert whatsapp_params("pickup_assigned", p, "en") == ["Prakash", "14/12", "10:00-12:00"]
+    assert whatsapp_params("pickup_reminder", p, "hi") == ["Prakash", "10:00-12:00"]
+    assert whatsapp_params("waitlist_slot_open", p, "en") == ["14/12", "10:00-12:00"]
+    assert whatsapp_params("pickup_no_show", p, "en") == []
+
+
+def test_pickup_texts_name_the_collector_and_window():
+    p = {"collector": "Prakash", "date": "14/12", "window": "10:00-12:00"}
+    assert render("pickup_assigned", p, "en")[1] == "Prakash will collect your scrap on 14/12, between 10:00-12:00. Open Tolofy to see their verified profile."
+    assert "10:00-12:00" in render("pickup_reminder", p, "hi")[1]
+    assert "Your collector" in render("pickup_reassigned", {"collector": None, "date": "14/12", "window": "w"}, "en")[1]
+    assert render("pickup_update", {"state": "en_route"}, "en")[1] == "Your pickup is now: collector on the way."
+
+
+@pytest.mark.parametrize("kind", ["pickup_reminder", "pickup_reassigned", "pickup_no_show"])
+def test_live_pickup_news_ignores_quiet_hours(kind):
+    night = utc_at_ist(22)
+    assert plan_delivery(night, kind, Prefs(), True, True).send_at == night
+
+
+def test_assigned_and_slot_open_wait_for_morning():
+    night = utc_at_ist(22)
+    assert plan_delivery(night, "pickup_assigned", Prefs(), True, True).send_at > night
+    assert plan_delivery(night, "waitlist_slot_open", Prefs(), True, True).channels == ("push", "whatsapp")

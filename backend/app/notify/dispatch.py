@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 from .plan import plan_delivery
 from .repo import NotifyRepo
 from .senders import PushSender, WhatsAppSender
-from .templates import render
+from .templates import render, whatsapp_params
 
 MAX_ATTEMPTS = 5
 
@@ -32,7 +32,7 @@ def dispatch(repo: NotifyRepo, push: PushSender | None, whatsapp: WhatsAppSender
                 errors.append(f"push: {e}")
         if "whatsapp" in plan.channels and whatsapp is not None:
             try:
-                whatsapp.send(n.phone, n.kind, n.lang, n.params)
+                whatsapp.send(n.phone, n.kind, n.lang, whatsapp_params(n.kind, n.params, n.lang))
                 done.append("whatsapp")
             except Exception as e:  # noqa: BLE001
                 errors.append(f"whatsapp: {e}")

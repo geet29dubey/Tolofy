@@ -10,7 +10,7 @@ class PushSender(Protocol):
 
 
 class WhatsAppSender(Protocol):
-    def send(self, phone_e164: str, kind: str, lang: str, params: dict) -> None: ...
+    def send(self, phone_e164: str, kind: str, lang: str, params: list[str]) -> None: ...  # params in template order
 
 
 class ExpoPush:
@@ -39,7 +39,7 @@ class WhatsAppCloud:
         self._headers = {"Authorization": f"Bearer {token}"}
         self._timeout = timeout
 
-    def send(self, phone_e164: str, kind: str, lang: str, params: dict) -> None:
+    def send(self, phone_e164: str, kind: str, lang: str, params: list[str]) -> None:
         body = {
             "messaging_product": "whatsapp",
             "to": phone_e164.lstrip("+"),
@@ -47,7 +47,7 @@ class WhatsAppCloud:
             "template": {
                 "name": f"tolofy_{kind}",
                 "language": {"code": "en" if lang == "en" else "hi"},
-                "components": [{"type": "body", "parameters": [{"type": "text", "text": str(v)} for v in params.values()][:5]}],
+                "components": [{"type": "body", "parameters": [{"type": "text", "text": v} for v in params]}] if params else [],
             },
         }
         r = httpx.post(self._url, json=body, headers=self._headers, timeout=self._timeout)

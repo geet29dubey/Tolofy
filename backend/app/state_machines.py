@@ -48,22 +48,21 @@ def _sm(name: str, initial: str, edges: dict[str, set[str]], terminal: set[str])
     return StateMachine(name, initial, {k: frozenset(v) for k, v in edges.items()}, frozenset(terminal))
 
 
-# requested → accepted → scheduled → weighed → customer_accepted → payment_confirmed → closed
-# plus cancelled, missed, rejected and disputed branches.
+# requested → assigned → confirmed → en_route → weighed → completed, plus no_show, cancelled and disputed.
+# Mirror of public.pickup_transitions (the database enforces it); tests/test_pickup_pg.py checks they match.
 PICKUP = _sm(
     "pickup",
     "requested",
     {
-        "requested": {"accepted", "cancelled", "rejected"},
-        "accepted": {"scheduled", "cancelled"},
-        "scheduled": {"weighed", "missed", "cancelled"},
-        "missed": {"scheduled", "cancelled"},
-        "weighed": {"customer_accepted", "rejected", "disputed"},
-        "customer_accepted": {"payment_confirmed", "disputed"},
-        "payment_confirmed": {"closed", "disputed"},
-        "disputed": {"customer_accepted", "payment_confirmed", "closed", "cancelled"},
+        "requested": {"assigned", "cancelled"},
+        "assigned": {"confirmed", "requested", "no_show", "cancelled"},
+        "confirmed": {"en_route", "requested", "no_show", "cancelled"},
+        "en_route": {"weighed", "no_show", "cancelled"},
+        "weighed": {"completed", "disputed"},
+        "no_show": {"requested", "cancelled"},
+        "disputed": {"completed", "cancelled"},
     },
-    {"closed", "cancelled", "rejected"},
+    {"completed", "cancelled"},
 )
 
 # requirement → offer → reservation → dispatch → acceptance → settlement → closed

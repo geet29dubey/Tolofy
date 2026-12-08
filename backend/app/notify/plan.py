@@ -9,8 +9,10 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 IST = timezone(timedelta(hours=5, minutes=30))
-URGENT = {"pickup_update"}
-WHATSAPP_KINDS = {"pool_invitation", "requirement_expiring", "dispute_raised", "dues_reminder", "pickup_update", "subscription_renewal"}
+# Live pickup news matters while someone is waiting at home: sent even in quiet hours.
+URGENT = {"pickup_update", "pickup_reminder", "pickup_reassigned", "pickup_no_show"}
+WHATSAPP_KINDS = {"pool_invitation", "requirement_expiring", "dispute_raised", "dues_reminder", "pickup_update", "subscription_renewal",
+                  "offer_accepted", "pickup_assigned", "pickup_reminder", "pickup_reassigned", "pickup_no_show", "waitlist_slot_open"}
 
 
 @dataclass(frozen=True)
