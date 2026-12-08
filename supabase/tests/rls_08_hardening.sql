@@ -10,7 +10,7 @@ select tests.eq((select count(*) from pg_proc p join pg_namespace n on n.oid = p
 -- Anonymous visitors may call only the public-link functions.
 create temp table anon_ok(name text);
 insert into anon_ok values ('get_public_receipt'), ('acknowledge_receipt'), ('get_public_storefront'), ('counterparty_dispute_action'),
-  ('get_public_weighment'), ('acknowledge_weighment'), ('get_shared_reputation');
+  ('get_public_weighment'), ('acknowledge_weighment'), ('get_shared_reputation'), ('invite_preview');
 select tests.eq((select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                  where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
                    and p.proname not in (select name from anon_ok)
