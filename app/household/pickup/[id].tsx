@@ -1,18 +1,22 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
-import { AmountText, AppText, Button, Card, ChoiceRow, Screen, StatusChip, TextField } from '@/components/ui';
+import { AmountText, AppText, Button, Card, Checkbox, Chip, ChoiceRow, Screen, StatusChip, TextField } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
 import { CollectorCard } from '@/features/home/CollectorCard';
 import { HomeGate } from '@/features/home/HomeGate';
 import { scheduleRepeatReminder } from '@/features/notifications/push';
-import { useHomeMutation, useMyPickups } from '@/features/home/hooks';
+import { useAvailableSlots, useHomeApi, useHomeMutation, usePickup } from '@/features/home/hooks';
+import { PickupStateChip } from '@/features/home/PickupStateChip';
 import { householdActions, itemNetPaise, TIMELINE } from '@/features/home/rules';
-import type { Pickup } from '@/features/home/types';
+import { dayText, windowText } from '@/features/home/slotFormat';
+import { DIFFERENT_REASONS, type DifferentReason, type Pickup } from '@/features/home/types';
 import { tDynamic } from '@/i18n/dynamic';
-import { formatDateTime, formatINR, formatKg, formatRate } from '@/lib/format';
+import { confirmAsync } from '@/lib/dialog';
+import { formatDateTime, formatINR, formatIndianPhone, formatKg, formatRate } from '@/lib/format';
+import { telUrl } from '@/lib/links';
 import { colors, fonts, radius, space, useTheme } from '@/theme';
 
 export default function HouseholdPickup() {
@@ -24,19 +28,21 @@ function Inner() {
   const lang = i18n.language === 'en' ? 'en' : 'hi';
   const p = useTheme();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const q = useMyPickups();
-  const pk = q.data?.find((x) => x.id === id);
+  const q = usePickup(id);
+  const pk = q.data;
   const [issue, setIssue] = useState('');
   const [showIssue, setShowIssue] = useState(false);
   const act = useHomeMutation((api, v: { action: ReturnType<typeof householdActions>[number]; note?: string }) => api.householdAction(id, v.action, v.note ?? null));
-  if (!pk) return <Screen topInset={false}>{null}</Screen>;
+  const noShow = useHomeMutation((api, _: void) => api.markNoShow(id, null));
+  if (!pk) return <Screen topInset={false}>{q.error ? <AppText color={p.errorText}>{`⚠ ${q.error.message}`}</AppText> : null}</Screen>;
   const actions = householdActions(pk.state, pk.paidPaise != null);
-  const stepIdx = TIMELINE.indexOf(pk.state === 'payment_confirmed' ? 'closed' : pk.state === 'missed' ? 'scheduled' : pk.state);
+  const stepIdx = TIMELINE.indexOf(pk.state);
 
   return (
     <Screen topInset={false}>
       <Stack.Screen options={{ headerShown: true, title: t('household.pickups'), headerStyle: { backgroundColor: p.header }, headerTintColor: p.onHeader }} />
-      <AppText variant="heading" testID="hh-state">{tDynamic(t, `household.states.${pk.state}`)}</AppText>
+      <AppText variant="heading" testID="hh-state">{pk.waitlisted ? t('household.waitlisted') : tDynamic(t, `household.states.${pk.state}`)}</AppText>
+      <PickupStateChip state={pk.state} waitlisted={pk.waitlisted} testID="hh-state-chip" />
       {stepIdx >= 0 ? (
         <View style={styles.timeline} accessibilityLabel={tDynamic(t, `household.states.${pk.state}`)}>
           {TIMELINE.map((s, i) => (
@@ -44,21 +50,25 @@ function Inner() {
           ))}
         </View>
       ) : null}
+      {pk.windowStart && !pk.waitlisted ? (
+        <AppText variant="bodyStrong" testID="hh-arrival">{t('household.arrival', { day: dayText(t, pk.windowStart, lang), window: windowText(pk.windowStart, pk.windowEnd) })}</AppText>
+      ) : null}
       {pk.sample ? <AppText variant="secondary">{t('common.sample')}</AppText> : null}
 
-      {pk.collector ? (
-        <Card>
-          <AppText variant="bodyStrong">{t('household.collector')}</AppText>
-          <CollectorCard c={pk.collector} />
-        </Card>
+      {pk.waitlisted ? <WaitlistBox pk={pk} /> : null}
+      {pk.collector ? <CollectorBox pk={pk} /> : null}
+      {noShow.isSuccess ? <AppText variant="bodyStrong" testID="hh-no-show-done">{t('household.noShowDone')}</AppText> : null}
+      {pk.canReportNoShow ? (
+        <Button variant="danger" icon="alert-circle-outline" label={t('household.noShow')} loading={noShow.isPending} testID="hh-no-show"
+          onPress={async () => { if (await confirmAsync({ title: t('household.noShow'), confirmLabel: t('household.noShow'), cancelLabel: t('common.cancel'), destructive: true })) noShow.mutate(); }} />
       ) : null}
+      {noShow.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${noShow.error.message}`}</AppText> : null}
 
       {pk.verifyCode ? (
         <Card testID="hh-code-card">
           <AppText variant="bodyStrong">{t('household.code')}</AppText>
           <AppText style={styles.code} color={p.value} testID="hh-code" align="center">{pk.verifyCode}</AppText>
           <AppText variant="secondary">{t('household.codeNote')}</AppText>
-          {pk.scheduledFor ? <AppText>{t('household.visitAt', { when: formatDateTime(pk.scheduledFor, lang) })}</AppText> : null}
         </Card>
       ) : null}
 
@@ -84,16 +94,15 @@ function Inner() {
         ) : null}
       </Card>
 
-      {pk.state === 'customer_accepted' ? (
+      {pk.state === 'weighed' ? (
         <AppText variant="bodyStrong">{pk.paidPaise != null
           ? t('household.paidBy', { amount: formatINR(pk.paidPaise / 100), mode: pk.paymentMode === 'upi' ? 'UPI' : t('ledger.modes.cash') })
           : t('household.waitingPayment')}</AppText>
       ) : null}
+      {['requested', 'assigned', 'confirmed', 'en_route'].includes(pk.state) ? <AppText variant="secondary">{t('household.flowNote')}</AppText> : null}
 
-      {actions.includes('accept_weights') ? <Button label={t('household.acceptWeights')} onPress={() => act.mutate({ action: 'accept_weights' })} loading={act.isPending} testID="hh-accept" /> : null}
-      {actions.includes('decline_weights') ? <Button variant="secondary" label={t('household.declineWeights')} onPress={() => act.mutate({ action: 'decline_weights' })} testID="hh-decline" /> : null}
-      {actions.includes('confirm_payment') ? (
-        <Button label={t('household.confirmPayment', { amount: formatINR((pk.paidPaise ?? 0) / 100) })} onPress={() => act.mutate({ action: 'confirm_payment' })} loading={act.isPending} testID="hh-confirm-pay" />
+      {actions.includes('confirm') ? (
+        <Button label={t('household.confirmPayment', { amount: formatINR((pk.paidPaise ?? 0) / 100) })} onPress={() => act.mutate({ action: 'confirm' })} loading={act.isPending} testID="hh-confirm-pay" />
       ) : null}
       {actions.includes('dispute') ? (
         showIssue ? (
@@ -107,9 +116,88 @@ function Inner() {
       {act.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${act.error.message}`}</AppText> : null}
 
       {pk.receipt ? <ReceiptBox pk={pk} /> : null}
-      {pk.state === 'closed' ? <AfterPickup pk={pk} /> : null}
+      {pk.state === 'completed' ? <AfterPickup pk={pk} /> : null}
       <IncidentBox id={pk.id} />
     </Screen>
+  );
+}
+
+/** The assigned collector: public details; the number stays masked until the server allows it. */
+function CollectorBox({ pk }: { pk: Pickup }) {
+  const { t } = useTranslation();
+  const p = useTheme();
+  const api = useHomeApi();
+  const c = pk.collector!;
+  const [phone, setPhone] = useState<string | null>(null);
+  const [phoneErr, setPhoneErr] = useState<string | null>(null);
+  const keep = useHomeMutation((a, v: boolean) => a.setKeepCollector(c.orgId, v));
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState<DifferentReason | null>(null);
+  const [note, setNote] = useState('');
+  const different = useHomeMutation((a, _: void) => a.requestDifferent(pk.id, reason!, note.trim() || null));
+  const kept = keep.isSuccess ? keep.variables : c.kept;
+  return (
+    <Card testID="hh-collector">
+      <AppText variant="bodyStrong">{t('household.collector')}</AppText>
+      <CollectorCard c={c} />
+      <View style={styles.line}>
+        <AppText style={styles.flex} testID="hh-phone">{t('household.phone', { phone: phone ? formatIndianPhone(phone) : c.phoneMasked ?? '' })}</AppText>
+        {phone ? <Button icon="call" label={t('household.callCollector', { phone: formatIndianPhone(phone) })} onPress={() => Linking.openURL(telUrl(phone))} testID="hh-call" />
+          : pk.phoneAvailable ? <Button variant="secondary" icon="eye-outline" label={t('household.showNumber')} testID="hh-show-number"
+            onPress={() => api.collectorPhone(pk.id).then(setPhone, (e: Error) => setPhoneErr(e.message))} /> : null}
+      </View>
+      {!pk.phoneAvailable && !phone ? <AppText variant="secondary">{t('household.phoneLater')}</AppText> : null}
+      {phoneErr ? <AppText color={p.errorText}>{`⚠ ${phoneErr}`}</AppText> : null}
+
+      {pk.canKeep ? (
+        <>
+          <Checkbox testID="hh-keep" label={t('household.keep')} checked={!!kept} onChange={(v) => keep.mutate(v)} />
+          <AppText variant="secondary">{t('household.keepNote')}</AppText>
+        </>
+      ) : null}
+      {keep.error ? <AppText color={p.errorText}>{`⚠ ${keep.error.message}`}</AppText> : null}
+
+      {pk.canRequestDifferent ? (
+        asking ? (
+          <View style={styles.ask}>
+            <AppText variant="bodyStrong">{t('household.differentWhy')}</AppText>
+            <View style={styles.chips}>
+              {DIFFERENT_REASONS.map((r) => <Chip key={r} label={tDynamic(t, `household.reasons.${r}`)} selected={reason === r} onPress={() => setReason(r)} testID={`hh-reason-${r}`} />)}
+            </View>
+            <TextField label={t('household.differentNote')} value={note} onChangeText={setNote} maxLength={300} />
+            <Button label={t('household.differentSend')} disabled={!reason} loading={different.isPending} testID="hh-different-send"
+              onPress={() => different.mutate(undefined, { onSuccess: () => setAsking(false) })} />
+          </View>
+        ) : <Button variant="secondary" icon="swap-horizontal" label={t('household.requestDifferent')} onPress={() => setAsking(true)} testID="hh-different" />
+      ) : null}
+      {different.isSuccess ? <AppText variant="bodyStrong">{t('household.differentDone')}</AppText> : null}
+      {different.error ? <AppText color={p.errorText}>{`⚠ ${different.error.message}`}</AppText> : null}
+    </Card>
+  );
+}
+
+/** Nobody was free: the household can wait or move to a time that has opened. */
+function WaitlistBox({ pk }: { pk: Pickup }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'hi';
+  const p = useTheme();
+  const [open, setOpen] = useState(false);
+  const slots = useAvailableSlots(open);
+  const moveTo = useHomeMutation((a, v: { slotId: string; date: string }) => a.moveToSlot(pk.id, v.slotId, v.date));
+  return (
+    <Card testID="hh-waitlist">
+      <AppText>{t('household.waitlistNote')}</AppText>
+      {!open ? <Button variant="secondary" label={t('household.pickNewSlot')} onPress={() => setOpen(true)} testID="hh-pick-new" /> : (
+        <View style={styles.chips}>
+          {slots.data?.length === 0 ? <AppText>{t('household.noSlots')}</AppText> : null}
+          {slots.data?.map((s, i) => (
+            <Chip key={`${s.slotId}:${s.date}`} testID={`hh-move-${i}`} label={t('household.slotLabel', { day: dayText(t, s.windowStart, lang), window: windowText(s.windowStart, s.windowEnd) })}
+              selected={false} onPress={() => moveTo.mutate({ slotId: s.slotId, date: s.date })} />
+          ))}
+        </View>
+      )}
+      {moveTo.error ? <AppText color={p.errorText}>{`⚠ ${moveTo.error.message}`}</AppText> : null}
+    </Card>
   );
 }
 
@@ -181,4 +269,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   receipt: { backgroundColor: colors.cream, borderColor: colors.ret, borderWidth: 2, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   stars: { flexDirection: 'row', gap: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  ask: { gap: space.sm },
 });

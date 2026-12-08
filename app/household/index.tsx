@@ -10,6 +10,8 @@ import { HomeGate } from '@/features/home/HomeGate';
 import { useHomeMutation, useHouseholdMe, useMyPickups } from '@/features/home/hooks';
 import { tDynamic } from '@/i18n/dynamic';
 import { formatDate } from '@/lib/format';
+import { PickupStateChip } from '@/features/home/PickupStateChip';
+import { dayText, windowText } from '@/features/home/slotFormat';
 import { radius, space, useTheme } from '@/theme';
 
 export default function HouseholdHome() {
@@ -65,6 +67,12 @@ function Inner() {
             </>
           )}
           <AppText variant="secondary">{t('household.preferredNote')}</AppText>
+          {me.data?.keptCollector ? (
+            <View testID="hh-kept">
+              <AppText variant="bodyStrong">{t('household.keptCollector')}</AppText>
+              <CollectorCard c={me.data.keptCollector} />
+            </View>
+          ) : null}
         </Card>
 
         <BilingualLabel i18nKey="household.pickups" variant="title" />
@@ -73,7 +81,9 @@ function Inner() {
           <Card key={pk.id} onPress={() => router.push(`/household/pickup/${pk.id}`)} testID={`hh-pickup-${pk.state}`}>
             <View style={styles.row}>
               <View style={styles.flex}>
-                <AppText variant="bodyStrong">{tDynamic(t, `household.states.${pk.state}`)}</AppText>
+                <PickupStateChip state={pk.state} waitlisted={pk.waitlisted} />
+                {pk.windowStart && !pk.waitlisted ? <AppText variant="bodyStrong">{`${dayText(t, pk.windowStart, lang)} · ${windowText(pk.windowStart, pk.windowEnd)}`}</AppText> : null}
+                {pk.collector ? <AppText>{pk.collector.displayName}</AppText> : null}
                 <AppText variant="secondary">{pk.items.map((i) => `${gradeLabel(t, i.gradeCode)} ~${i.estKg} kg`).join(' · ')}</AppText>
                 <AppText variant="secondary">{formatDate(pk.createdAt, lang)}</AppText>
               </View>

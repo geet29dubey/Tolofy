@@ -5,12 +5,17 @@ import { useTranslation } from 'react-i18next';
 import { AmountText, AppText, Button, Card, ChoiceRow, Screen, StatusChip, TextField } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
 import { HomeGate } from '@/features/home/HomeGate';
-import { useAssignedPickups, useHomeMutation } from '@/features/home/hooks';
+import { useHomeApi, useHomeMutation, usePickup } from '@/features/home/hooks';
+import { PickupStateChip } from '@/features/home/PickupStateChip';
+import { dayText, windowText } from '@/features/home/slotFormat';
 import { collectorActions, itemNetPaise, pickupTotalPaise } from '@/features/home/rules';
 import type { Pickup } from '@/features/home/types';
+import type { CollectorAction } from '@/features/home/rules';
 import { useAddEntry } from '@/features/ledger/hooks';
 import { tDynamic } from '@/i18n/dynamic';
-import { formatINR } from '@/lib/format';
+import { confirmAsync } from '@/lib/dialog';
+import { formatINR, formatIndianPhone } from '@/lib/format';
+import { telUrl } from '@/lib/links';
 import { space, useTheme } from '@/theme';
 
 export default function CollectorPickup() {
@@ -20,41 +25,56 @@ export default function CollectorPickup() {
 const num = (v: string) => v.replace(/[^\d.]/g, '');
 
 function Inner() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language === 'en' ? 'en' : 'hi';
   const p = useTheme();
+  const api = useHomeApi();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
-  const q = useAssignedPickups();
-  const pk = q.data?.find((x) => x.id === id);
-  const act = useHomeMutation((api, v: { action: Parameters<typeof api.collectorAction>[1]; payload?: Record<string, unknown> }) => api.collectorAction(id, v.action, v.payload));
+  const q = usePickup(id);
+  const pk = q.data;
+  const act = useHomeMutation((a, v: { action: CollectorAction; payload?: Record<string, unknown> }) => a.collectorAction(id, v.action, v.payload));
+  const respond = useHomeMutation((a, v: { accept: boolean; reason?: string | null }) => a.respond(id, v.accept, v.reason ?? null));
   const [code, setCode] = useState('');
   const [wrong, setWrong] = useState(false);
   const [mode, setMode] = useState<'cash' | 'upi'>('cash');
   const [ref, setRef] = useState('');
-  if (!pk) return <Screen topInset={false}>{null}</Screen>;
-  const actions = collectorActions(pk.state, pk.codeVerified, pk.paidPaise != null);
+  const [phone, setPhone] = useState<string | null>(null);
+  const [phoneErr, setPhoneErr] = useState<string | null>(null);
+  if (!pk) return <Screen topInset={false}>{q.error ? <AppText color={p.errorText}>{`⚠ ${q.error.message}`}</AppText> : null}</Screen>;
+  const windowStarted = !!pk.windowStart && Date.parse(pk.windowStart) <= q.dataUpdatedAt; // refreshed every 30 s with the pickup
+  const actions = collectorActions(pk.state, pk.codeVerified, pk.paidPaise != null, windowStarted);
+  const ask = async (title: string, action: CollectorAction) => {
+    if (await confirmAsync({ title, confirmLabel: title, cancelLabel: t('common.cancel'), destructive: true })) act.mutate({ action });
+  };
 
   return (
     <Screen topInset={false}>
       <Stack.Screen options={{ headerShown: true, title: t('homePickups.title'), headerStyle: { backgroundColor: p.header }, headerTintColor: p.onHeader }} />
       <AppText variant="heading" testID="hp-state">{tDynamic(t, `household.states.${pk.state}`)}</AppText>
+      <PickupStateChip state={pk.state} waitlisted={false} />
+      {pk.windowStart ? <AppText variant="bodyStrong">{`${dayText(t, pk.windowStart, lang)} · ${windowText(pk.windowStart, pk.windowEnd)}`}</AppText> : null}
       <Card testID="hp-household">
         <AppText variant="title">{pk.householdName}</AppText>
-        <AppText testID="hp-address">{pk.address}</AppText>
+        {pk.address ? <AppText testID="hp-address">{pk.address}</AppText> : null}
         <AppText variant="secondary">{`${pk.locality} · ${pk.pincode}`}</AppText>
-        {pk.householdPhone ? <Button variant="secondary" icon="call" label={`${t('homePickups.call')} ${pk.householdPhone}`} onPress={() => Linking.openURL(`tel:${pk.householdPhone}`)} /> : null}
+        {!pk.address ? <AppText variant="secondary">{t('homePickups.privacy')}</AppText> : null}
+        <AppText testID="hp-phone">{phone ? formatIndianPhone(phone) : pk.phoneMasked ?? ''}</AppText>
+        {phone ? <Button variant="secondary" icon="call" label={`${t('homePickups.call')} ${formatIndianPhone(phone)}`} onPress={() => Linking.openURL(telUrl(phone))} testID="hp-call" />
+          : pk.phoneAvailable ? <Button variant="secondary" icon="eye-outline" label={t('homePickups.showNumber')} testID="hp-show-number"
+            onPress={() => api.householdPhone(pk.id).then(setPhone, (e: Error) => setPhoneErr(e.message))} /> : null}
+        {phoneErr ? <AppText color={p.errorText}>{`⚠ ${phoneErr}`}</AppText> : null}
         {pk.notes ? <AppText variant="secondary">{pk.notes}</AppText> : null}
       </Card>
 
-      {actions.includes('schedule') ? (
+      {actions.includes('accept') ? (
         <View style={styles.row}>
-          {(['today', 'tomorrow'] as const).map((s) => (
-            <View key={s} style={styles.flex}>
-              <Button label={`${t('homePickups.schedule')}: ${tDynamic(t, `homePickups.slots.${s}`)}`} testID={`hp-schedule-${s}`}
-                onPress={() => act.mutate({ action: 'schedule', payload: { scheduled_for: new Date(Date.now() + (s === 'today' ? 3_600_000 : 18 * 3_600_000)).toISOString() } })} />
-            </View>
-          ))}
+          <View style={styles.flex}><Button label={t('homePickups.accept')} loading={respond.isPending} onPress={() => respond.mutate({ accept: true })} testID="hp-accept" /></View>
+          <View style={styles.flex}><Button variant="secondary" label={t('homePickups.decline')} testID="hp-decline"
+            onPress={async () => { if (await confirmAsync({ title: t('homePickups.decline'), message: t('homePickups.declineNote'), confirmLabel: t('homePickups.decline'), cancelLabel: t('common.cancel'), destructive: true })) respond.mutate({ accept: false }); }} /></View>
         </View>
       ) : null}
+      {respond.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${respond.error.message}`}</AppText> : null}
+      {actions.includes('start') ? <Button icon="bicycle-outline" label={t('homePickups.start')} loading={act.isPending} onPress={() => act.mutate({ action: 'start' })} testID="hp-start" /> : null}
 
       {actions.includes('verify_code') ? (
         <Card>
@@ -77,7 +97,7 @@ function Inner() {
         </Card>
       )}
 
-      {pk.state === 'weighed' ? <AppText variant="bodyStrong">{t('homePickups.waitingHousehold')}</AppText> : null}
+      {pk.state === 'weighed' && pk.paidPaise != null ? <AppText variant="bodyStrong">{t('homePickups.waitingConfirm')}</AppText> : null}
       {actions.includes('record_payment') ? (
         <Card>
           <AppText variant="bodyStrong">{t('homePickups.payMode')}</AppText>
@@ -87,11 +107,10 @@ function Inner() {
             onPress={() => act.mutate({ action: 'record_payment', payload: { mode, ref: ref.trim() || null } })} />
         </Card>
       ) : null}
-      {pk.state === 'customer_accepted' && pk.paidPaise != null ? <AppText variant="bodyStrong">{t('homePickups.waitingConfirm')}</AppText> : null}
-      {pk.state === 'closed' ? <AddToHisaab pk={pk} /> : null}
+      {pk.state === 'completed' ? <AddToHisaab pk={pk} /> : null}
 
-      {actions.includes('missed') ? <Button variant="secondary" label={t('homePickups.missed')} onPress={() => act.mutate({ action: 'missed' })} /> : null}
-      {actions.includes('cancel') ? <Button variant="secondary" label={t('homePickups.cancel')} onPress={() => act.mutate({ action: 'cancel' })} /> : null}
+      {actions.includes('household_absent') ? <Button variant="secondary" icon="home-outline" label={t('homePickups.absent')} onPress={() => ask(t('homePickups.absent'), 'household_absent')} testID="hp-absent" /> : null}
+      {actions.includes('cancel') ? <Button variant="secondary" label={t('homePickups.giveUp')} onPress={() => ask(t('homePickups.giveUp'), 'cancel')} testID="hp-give-up" /> : null}
       {act.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${act.error.message}`}</AppText> : null}
     </Screen>
   );
@@ -137,7 +156,7 @@ function AddToHisaab({ pk }: { pk: Pickup }) {
       onPress={async () => {
         for (const i of pk.items.filter((x) => (x.actualKg ?? 0) > 0)) {
           await add.mutateAsync({ input: {
-            direction: 'buy', customerId: null, counterpartyName: `${pk.householdName ?? ''} (${pk.locality})`, counterpartyPhone: pk.householdPhone ?? null,
+            direction: 'buy', customerId: null, counterpartyName: `${pk.householdName ?? ''} (${pk.locality})`, counterpartyPhone: null,
             gradeCode: i.gradeCode, weightTenths: Math.round((i.actualKg ?? 0) * 10), ratePaise: i.ratePaise ?? 0,
             deductions: i.deductionPaise ? [{ kind: 'amount', reason: 'other', value: i.deductionPaise }] : [],
             paymentMode: pk.paymentMode ?? 'cash', paidPaise: itemNetPaise(i), paymentRef: pk.paymentRef, channel: 'phone', notes: `Home pickup ${pk.receipt?.receiptNo ?? ''}`, sample: pk.sample,

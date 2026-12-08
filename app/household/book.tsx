@@ -9,24 +9,12 @@ import { AppText, Button, Card, Chip, MaterialPicker, Screen, TextField } from '
 import { gradeLabel } from '@/features/catalogue/labels';
 import { activeMaterials } from '@/features/catalogue/seed';
 import { HomeGate } from '@/features/home/HomeGate';
-import { useHomeApi, useHomeMutation, useHouseholdMe } from '@/features/home/hooks';
+import { useAvailableSlots, useHomeApi, useHomeMutation, useHouseholdMe } from '@/features/home/hooks';
 import { BLOCKED_ITEMS } from '@/features/home/rules';
+import { dayText, windowText } from '@/features/home/slotFormat';
 import { tDynamic } from '@/i18n/dynamic';
 import { formatDateTime } from '@/lib/format';
 import { space, useTheme } from '@/theme';
-
-type WindowKey = 'today_evening' | 'tomorrow_morning' | 'tomorrow_evening' | 'weekend';
-
-/** IST windows as UTC instants. */
-function windowRange(key: WindowKey, now = new Date()): [string, string] {
-  const ist = new Date(now.getTime() + 5.5 * 3_600_000);
-  const day = (offset: number, h: number) => new Date(Date.UTC(ist.getUTCFullYear(), ist.getUTCMonth(), ist.getUTCDate() + offset, h) - 5.5 * 3_600_000).toISOString();
-  if (key === 'today_evening') return [day(0, 17), day(0, 20)];
-  if (key === 'tomorrow_morning') return [day(1, 8), day(1, 11)];
-  if (key === 'tomorrow_evening') return [day(1, 17), day(1, 20)];
-  const toSat = (6 - ist.getUTCDay() + 7) % 7 || 7;
-  return [day(toSat, 9), day(toSat, 13)];
-}
 
 export default function BookPickup() {
   return <HomeGate><Inner /></HomeGate>;
@@ -45,13 +33,16 @@ function Inner() {
   const [grade, setGrade] = useState<string[]>([]);
   const [kg, setKg] = useState('');
   const [items, setItems] = useState<{ gradeCode: string; estKg: number }[]>([]);
-  const [win, setWin] = useState<WindowKey | null>('tomorrow_morning');
+  const slots = useAvailableSlots(!!addr);
+  const [slot, setSlot] = useState<{ slotId: string; date: string } | null>(null);
   const [drive, setDrive] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
   const [key] = useState(() => randomUUID());
-  const book = useHomeMutation((a, _: void) => {
-    const [ws, we] = win ? windowRange(win) : [null, null];
-    return a.requestPickup({ addressId: addr!.id, items, windowStart: drive ? null : ws, windowEnd: drive ? null : we, societyDriveId: drive, notes: notes.trim() || null }, key);
+  // The household picks a time; Tolofy assigns the collector. A society drive keeps its organiser.
+  const book = useHomeMutation(async (a, _: void): Promise<string> => {
+    const base = { addressId: addr!.id, items, notes: notes.trim() || null };
+    if (drive) return a.joinDrive({ ...base, societyDriveId: drive }, key);
+    return (await a.bookSlot({ ...base, slotId: slot!.slotId, date: slot!.date }, key)).id;
   });
 
   const add = () => {
@@ -62,7 +53,7 @@ function Inner() {
   };
 
   return (
-    <Screen topInset={false} footer={<Button label={t('household.request')} disabled={!addr || items.length === 0 || (!win && !drive)} loading={book.isPending}
+    <Screen topInset={false} footer={<Button label={t('household.request')} disabled={!addr || items.length === 0 || (!slot && !drive)} loading={book.isPending}
       onPress={() => book.mutate(undefined, { onSuccess: (id) => router.replace(`/household/pickup/${id}`) })} testID="hh-request" />}>
       <Stack.Screen options={{ headerShown: true, title: t('household.book'), headerStyle: { backgroundColor: p.header }, headerTintColor: p.onHeader }} />
       <AppText variant="title">{t('household.bookTitle')}</AppText>
@@ -101,14 +92,18 @@ function Inner() {
 
       <Card>
         <AppText variant="bodyStrong">{t('household.when')}</AppText>
+        <AppText variant="secondary">{t('household.slotHint')}</AppText>
+        {slots.data && slots.data.length === 0 ? <AppText testID="hh-no-slots">{t('household.noSlots')}</AppText> : null}
         <View style={styles.chips}>
-          {(['today_evening', 'tomorrow_morning', 'tomorrow_evening', 'weekend'] as const).map((w) => (
-            <Chip key={w} label={tDynamic(t, `household.windows.${w}`)} selected={win === w && !drive} onPress={() => { setWin(w); setDrive(null); }} testID={`hh-win-${w}`} />
+          {slots.data?.map((s, i) => (
+            <Chip key={`${s.slotId}:${s.date}`} testID={`hh-slot-${i}`}
+              label={`${t('household.slotLabel', { day: dayText(t, s.windowStart, lang), window: windowText(s.windowStart, s.windowEnd) })} · ${t('household.spotsLeft', { n: s.spotsLeft })}`}
+              selected={!drive && slot?.slotId === s.slotId && slot.date === s.date} onPress={() => { setSlot({ slotId: s.slotId, date: s.date }); setDrive(null); }} />
           ))}
         </View>
         {drives.data?.length ? <AppText variant="bodyStrong">{t('household.societyDrives')}</AppText> : null}
         {drives.data?.map((d) => (
-          <Chip key={d.id} selected={drive === d.id} onPress={() => { setDrive(d.id); setWin(null); }}
+          <Chip key={d.id} selected={drive === d.id} onPress={() => { setDrive(d.id); setSlot(null); }}
             label={`${t('household.joinDrive', { name: d.societyName })} · ${formatDateTime(d.startsAt, lang)}`} testID="hh-drive" />
         ))}
       </Card>
