@@ -39,7 +39,31 @@ cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
 - Razorpay dashboard → Webhooks → `https://<api>/v1/billing/webhook` with events `payment_link.paid`, `subscription.charged`, `subscription.halted`, `subscription.cancelled`.
 - A scheduler (cron, Cloud Scheduler, GitHub Actions schedule) calls `POST /v1/notifications/dispatch` with header `X-Cron-Secret` every 5 minutes.
-- WhatsApp: create approved templates named `tolofy_<kind>` (`tolofy_pool_invitation`, `tolofy_dispute_raised`, …) in Hindi and English.
+- WhatsApp: create approved templates named `tolofy_<kind>` (`tolofy_pool_invitation`, `tolofy_dispute_raised`, …) in Hindi (`hi`) and English (`en`). The wording and placeholder order are in `backend/app/notify/templates.py` (`TEMPLATES`, `WHATSAPP_PARAMS`). For Tolofy Home, submit these (category *Utility*):
+
+  | Template | {{1}} | {{2}} | {{3}} |
+  |---|---|---|---|
+  | `tolofy_pickup_assigned` | collector | date | window |
+  | `tolofy_pickup_reminder` | collector | window | |
+  | `tolofy_pickup_reassigned` | collector | date | window |
+  | `tolofy_pickup_no_show` | | | |
+  | `tolofy_waitlist_slot_open` | date | window | |
+  | `tolofy_pickup_update` | state | | |
+
+  Until a template is approved, that message goes by push and in-app only. The same 5-minute dispatch call also runs the assignment sweep (unconfirmed replacements, automatic no-shows, reminders, waitlist).
+
+### Tolofy Home: zones, slots and collectors (SQL, by Tolofy staff)
+
+```sql
+insert into public.service_zones (name, city, pincodes) values ('Shahdara', 'Delhi', array['110032','110092','110093']) returning id;
+-- weekday is ISO (1 = Monday … 7 = Sunday); times are IST
+insert into public.slots (zone_id, weekday, start_time, end_time, capacity)
+select '<zone id>', d, t.s, t.e, 20 from generate_series(1, 7) d, (values ('10:00'::time, '12:00'::time), ('16:00', '18:00')) t(s, e);
+-- tune assignment without a deploy
+update public.assignment_settings set value = 0.35 where key = 'weight_route';
+```
+
+Collectors are assigned only after their verification is approved (Trust card → ID proof; approve in `public.verifications`). All weights and limits with notes: `select * from public.assignment_settings;`. Every assignment and its scores: `public.assignment_log`.
 
 ## 3. App builds (EAS)
 
@@ -92,8 +116,8 @@ Automated on every push (`.github/workflows/ci.yml`): typecheck, lint, 125+ unit
 
 ## 5. Play Console: Data safety (summary)
 
-- **Collected:** phone number (account), name and business details, ledger records you enter, approximate area/pincode, photos you attach as evidence, voice is converted to text on the device's recogniser and not stored by Tolofy.
-- **Location (precise, optional):** read once, in the foreground, only when the person taps "Use my current location" on an address form. It is turned into an address on the device (Android/iOS geocoder) and only the resulting text fields the person reviews are saved. Coordinates are not stored or sent to Tolofy. Background location is blocked in `app.json`. On the web build the coordinates are sent once to OpenStreetMap Nominatim to look up the address. Declare it as "Location: approximate and precise, app functionality, optional, not shared".
+- **Collected:** phone number (account; in Tolofy Home it is never shown to the other side, only revealed near the pickup window), name and business details, ledger records you enter, approximate area/pincode, photos you attach as evidence, voice is converted to text on the device's recogniser and not stored by Tolofy.
+- **Location (precise, optional):** read once, in the foreground, only when the person taps "Use my current location" on an address form. It is turned into an address on the device (Android/iOS geocoder) and only the resulting text fields the person reviews are saved. For business addresses coordinates are not stored. For Tolofy Home household addresses, a pin rounded to 3 decimals (about 100 m) is stored to send a nearby collector; it is used inside the database for route fit, and the assigned collector sees it with the address only after confirming the pickup. Background location is blocked in `app.json`. On the web build the coordinates are sent once to OpenStreetMap Nominatim to look up the address. Declare it as "Location: approximate and precise, app functionality, optional, not shared".
 - **Shared:** only what you choose to share: receipts and weights by link, published storefront fields, market offers/listings, trust card by consent. No advertising, no sale of data.
 - **Security:** encrypted in transit; phone numbers and addresses encrypted at rest; row-level security per business.
 - **Deletion:** Settings → Delete my account (confirmed by SMS); data export in Settings → Download my data.
