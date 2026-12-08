@@ -83,7 +83,7 @@
     "test:pg": "bash supabase/tests/run-local.sh --with-db -- bash -c \"cd backend && .venv/bin/pytest -q tests/test_billing_pg.py tests/test_notify_pg.py\"",
     "export:web:e2e": "cross-env EXPO_PUBLIC_DEV_AUTH=true expo export --platform web --output-dir dist",
     "e2e": "playwright test --trace off",
-    "e2e:home": "cross-env EXPO_PUBLIC_DEV_AUTH=true EXPO_PUBLIC_FEATURE_HOME=true expo export --platform web --output-dir dist && cross-env E2E_FEATURE_HOME=true playwright test e2e/home.spec.ts --trace off"
+    "e2e:home": "cross-env EXPO_PUBLIC_DEV_AUTH=true EXPO_PUBLIC_FEATURE_HOME=true expo export --platform web --output-dir dist && cross-env E2E_FEATURE_HOME=true playwright test e2e/home.spec.ts e2e/assignment.spec.ts --trace off"
   },
   "private": true,
   "jest": {

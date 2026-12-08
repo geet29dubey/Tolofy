@@ -24,8 +24,10 @@ test('household books and is protected from blocked items', async ({ page }) => 
   await tid(page, 'grade-gatta').click();
   await tid(page, 'hh-kg').fill('20');
   await tid(page, 'hh-add').click();
+  await tid(page, 'hh-slot-0').click();
   await tid(page, 'hh-request').click();
-  await expect(tid(page, 'hh-state')).toHaveText('Looking for a collector');
+  await expect(tid(page, 'hh-state')).toHaveText('Collector assigned');
+  await expect(tid(page, 'hh-collector')).toContainText('Ramesh (sample)');
 });
 
 test('household sees material pictures and an indicative rate list', async ({ page }) => {
