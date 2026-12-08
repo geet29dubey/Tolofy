@@ -756,6 +756,8 @@ export const hi: Resources = {
     setupTitle: 'आपका घर',
     name: 'आपका या परिवार का नाम',
     address: 'पूरा पता (कलेक्टर को सिर्फ़ उनके मानने के बाद दिखेगा)',
+    pinSaved: 'लोकेशन पिन सेव हुआ (लगभग 100 मीटर)। इससे पास में काम कर रहे कलेक्टर को भेजने में मदद मिलती है।', // i18n-review
+    materialsTitle: 'आपके पास आमतौर पर क्या होता है? (अंदाज़े से)', // i18n-review
     pincode: 'पिनकोड',
     locality: 'इलाका / कॉलोनी',
     save: 'सेव करें',
@@ -786,7 +788,8 @@ export const hi: Resources = {
     partnerRef: 'पार्टनर ID (जैसे TLF-1A2B3C)',
     setKabadiwala: 'मेरा कबाड़ीवाला सेव करें',
     clearKabadiwala: 'हटाएँ',
-    preferredNote: 'आपकी बुकिंग पहले आपके कबाड़ीवाले को दिखती है। वे न लें तो दूसरे ले सकते हैं।',
+    preferredNote: 'आपके कबाड़ीवाले खाली और पास हों तो Tolofy आपकी बुकिंग में उन्हें पहले रखता है। यह पक्का नहीं है।', // i18n-review
+    keptCollector: 'चुने हुए कलेक्टर', // i18n-review
     pickups: 'मेरे पिकअप',
     noPickups: 'अभी कोई पिकअप नहीं।',
     bookTitle: 'आपके पास क्या है?',
@@ -797,27 +800,50 @@ export const hi: Resources = {
     estKg: 'लगभग कितने किलो?',
     addItem: 'जोड़ें',
     remove: 'हटाएँ',
-    when: 'कब',
-    windows: { today_evening: 'आज शाम 5–8', tomorrow_morning: 'कल सुबह 8–11', tomorrow_evening: 'कल शाम 5–8', weekend: 'शनिवार सुबह 9–1' },
+    when: 'समय चुनें', // i18n-review
+    today: 'आज', // i18n-review
+    tomorrow: 'कल', // i18n-review
+    slotHint: 'समय आप चुनें; Tolofy उस समय आपके पास काम कर रहे जाँचे हुए कलेक्टर को भेजेगा।', // i18n-review
+    noSlots: 'इस हफ़्ते आपके पास अभी कोई खाली समय नहीं। बाद में देखें या सोसाइटी ड्राइव से जुड़ें।', // i18n-review
+    spotsLeft: '{{n}} बाकी', // i18n-review
+    slotLabel: '{{day}}, {{window}}',
     societyDrives: 'पास की सोसाइटी कलेक्शन ड्राइव',
     joinDrive: '{{name}} में जुड़ें',
     notes: 'कलेक्टर के लिए नोट (अपनी मर्ज़ी से)',
-    request: 'पिकअप माँगें',
+    request: 'यह समय बुक करें', // i18n-review
     needItem: 'कम से कम एक चीज़ जोड़ें।',
-    states: { requested: 'कलेक्टर ढूँढ रहे हैं', accepted: 'कलेक्टर तय', scheduled: 'आने का समय तय', missed: 'नहीं आ पाए', weighed: 'तोल हो गई — कृपया जाँचें', customer_accepted: 'आपने माना — भुगतान का इंतज़ार', payment_confirmed: 'भुगतान हुआ', closed: 'पूरा', cancelled: 'रद्द', rejected: 'मना किया', disputed: 'सवाल उठाया' },
+    // i18n-review
+    states: { requested: 'कलेक्टर ढूँढ रहे हैं', assigned: 'कलेक्टर तय', confirmed: 'कलेक्टर ने पक्का किया', en_route: 'कलेक्टर रास्ते में', weighed: 'तोल हो गई — कृपया जाँचें', completed: 'पूरा', no_show: 'कलेक्टर नहीं आए', cancelled: 'रद्द', disputed: 'सवाल उठाया' },
+    waitlisted: 'इंतज़ार सूची में', // i18n-review
+    waitlistNote: 'इस समय के लिए अभी कोई कलेक्टर खाली नहीं। कोई खाली होते ही हम आपको जोड़ देंगे, या दूसरा समय खुलने पर बताएँगे।', // i18n-review
+    pickNewSlot: 'दूसरा समय चुनें', // i18n-review
+    arrival: '{{day}}, {{window}} के बीच आएँगे', // i18n-review
+    phone: 'फ़ोन {{phone}}', // i18n-review
+    phoneLater: 'कलेक्टर के पक्का करने के बाद, आने के समय के पास नंबर दिखेगा।', // i18n-review
+    showNumber: 'नंबर दिखाएँ', // i18n-review
+    callCollector: '{{phone}} पर कॉल करें', // i18n-review
+    keep: 'यही कलेक्टर रखें', // i18n-review
+    keepNote: 'रास्ता और उनका समय ठीक हो तो हम इन्हें ही दोबारा भेजने की कोशिश करेंगे।', // i18n-review
+    keepNotYet: 'साथ में {{n}} पिकअप पूरे होने के बाद आप यह कलेक्टर रख सकते हैं।', // i18n-review
+    requestDifferent: 'दूसरा कलेक्टर माँगें', // i18n-review
+    differentWhy: 'आप किसी और को क्यों चाहते हैं?', // i18n-review
+    reasons: { timing: 'समय', behaviour: 'बर्ताव', weighing: 'तोल', language: 'भाषा', other: 'और कुछ' }, // i18n-review
+    differentNote: 'नोट (अपनी मर्ज़ी से)', // i18n-review
+    differentSend: 'किसी और को भेजें', // i18n-review
+    differentDone: 'हम किसी और को भेजेंगे।', // i18n-review
+    noShow: 'कलेक्टर नहीं आए', // i18n-review
+    noShowDone: 'माफ़ कीजिए। कलेक्टर पर निशान लगा दिया गया है और हम दूसरा कलेक्टर ढूँढ रहे हैं।', // i18n-review
     collector: 'आपके कलेक्टर',
     partnerId: 'पार्टनर ID {{id}}',
     verifiedDocs: 'ID जाँची गई',
     rating: '★ {{rating}} ({{n}})',
     code: 'दरवाज़े पर कलेक्टर को यह कोड दिखाएँ',
     codeNote: 'कलेक्टर को सामने देखकर ही कोड दें।',
-    visitAt: 'आने का समय: {{when}}',
+    flowNote: 'कलेक्टर आपके दरवाज़े पर तोलते हैं और नकद या UPI से देते हैं। तोल जाँचें, फिर पक्का करें।', // i18n-review
     weighed: 'तोल',
     item: '{{kg}} × {{rate}}',
     deduction: '− {{amount}} ({{reason}})',
     total: 'आपको मिलेगा',
-    acceptWeights: 'तोल मंज़ूर',
-    declineWeights: 'मना करें, कबाड़ मेरे पास रहे',
     raiseIssue: 'सवाल उठाएँ',
     issueNote: 'क्या गलत है?',
     waitingPayment: 'कलेक्टर आपको सीधे नकद या UPI से देंगे।',
@@ -833,6 +859,15 @@ export const hi: Resources = {
     reportCats: { safety: 'सुरक्षा', behaviour: 'बर्ताव', payment: 'भुगतान', no_show: 'नहीं आए', weighing: 'तोल', other: 'अन्य' },
     reportSent: 'Tolofy को भेज दिया। धन्यवाद।',
     cancel: 'बुकिंग रद्द करें',
+    // i18n-review
+    invite: {
+      title: '{{name}} ने आपको बुलाया है',
+      body: 'इस लिंक से जुड़ें; {{name}} खाली और पास हों तो Tolofy आपके पिकअप में उन्हें पहले रखेगा।',
+      setupFirst: 'पहले अपना घर सेट करें, फिर लिंक दोबारा खोलें।',
+      accept: '{{name}} को जोड़ें',
+      done: '{{name}} अब आपके पसंदीदा कलेक्टर हैं।',
+      invalid: 'यह न्योता लिंक पुराना हो गया है या पहले इस्तेमाल हो चुका है।',
+    },
     notAvailable: 'Tolofy होम जल्द आ रहा है।',
   },
   homePickups: {
@@ -843,15 +878,29 @@ export const hi: Resources = {
     pincodes: 'मैं किन पिनकोड में जाता/जाती हूँ (कॉमा से अलग)',
     save: 'सेव करें',
     partnerId: 'आपकी पार्टनर ID: {{id}}',
-    open: 'पास की माँगें',
-    noOpen: 'अभी पास में कोई माँग नहीं।',
-    preferred: 'आपको पहले पूछा',
-    accept: 'पिकअप लें',
+    // i18n-review
+    route: 'आज का रूट',
+    noStops: 'आज कोई स्टॉप नहीं।',
+    upcoming: 'आगे के स्टॉप',
+    assignedNote: 'Tolofy आपके दूसरे स्टॉप के पास वाले स्टॉप देता है। हर एक को मानें या मना करें।',
+    accept: 'स्टॉप मानें',
+    decline: 'मना करें',
+    declineReason: 'वजह (अपनी मर्ज़ी से)',
+    declineNote: 'मना करने और न पहुँचने से आपको कम पिकअप मिलते हैं।',
+    start: 'मैं रास्ते में हूँ',
+    absent: 'घर पर कोई नहीं',
+    giveUp: 'यह स्टॉप छोड़ें',
     mine: 'मेरे पिकअप',
     noMine: 'अभी कोई पिकअप नहीं।',
-    privacy: 'पूरा पता और फ़ोन पिकअप लेने के बाद ही दिखेगा।',
-    schedule: 'आने का समय तय करें',
-    slots: { today: 'आज, 1 घंटे में', tomorrow: 'कल सुबह' },
+    privacy: 'पूरा पता मानने के बाद दिखेगा। फ़ोन नंबर सिर्फ़ आने के समय के पास दिखेंगे।',
+    showNumber: 'नंबर दिखाएँ',
+    notVerified: 'Tolofy सिर्फ़ जाँचे हुए कलेक्टर को पिकअप देता है। ट्रस्ट कार्ड में अपना ID प्रूफ़ जोड़ें।',
+    zones: 'मेरे इलाके',
+    invite: 'घरों को बुलाएँ',
+    inviteNote: 'आपके लिंक से जुड़ने वाले घरों में, आप खाली और पास हों तो आपको पहले रखा जाएगा।',
+    inviteShare: 'WhatsApp पर भेजें',
+    inviteMessage: 'Tolofy पर मुझसे कबाड़ पिकअप बुक करें। कोई फ़ीस नहीं; आपके दरवाज़े पर तोल: {{url}}',
+    inviteExpires: 'लिंक एक बार चलेगा, {{date}} तक।',
     enterCode: 'घर वालों का कोड',
     verify: 'कोड जाँचें',
     wrongCode: 'कोड गलत है। घर वालों से ऐप में देखने को कहें।',
@@ -865,7 +914,6 @@ export const hi: Resources = {
     payMode: 'कैसे दिया',
     payRef: 'UPI रेफ़रेंस (अपनी मर्ज़ी से)',
     waitingConfirm: 'घर वालों के भुगतान पक्का करने का इंतज़ार।',
-    missed: 'नहीं जा पाया',
     cancel: 'रद्द करें',
     call: 'कॉल करें',
     addToHisaab: 'मेरे हिसाब में जोड़ें',
@@ -896,6 +944,11 @@ export const hi: Resources = {
       subscription_renewal: 'आपका Tolofy प्लान जल्द खत्म होगा',
       // i18n-review
       offer_accepted: '{{buyer}} ने आपका ऑफ़र माना',
+      pickup_assigned: '{{collector}} {{date}} को {{window}} के बीच आएँगे', // i18n-review
+      pickup_reminder: '{{collector}} आज {{window}} के बीच आएँगे', // i18n-review
+      pickup_reassigned: 'नए कलेक्टर: {{collector}}, {{date}}, {{window}}', // i18n-review
+      pickup_no_show: 'आपके कलेक्टर नहीं आए। दूसरा ढूँढ रहे हैं।', // i18n-review
+      waitlist_slot_open: 'पिकअप का समय खुला: {{date}}, {{window}}', // i18n-review
     },
     reminderTitle: 'कबाड़ हटाने का समय?',
     reminderBody: 'Tolofy पर अपने कबाड़ीवाले से पिकअप बुक करें।',

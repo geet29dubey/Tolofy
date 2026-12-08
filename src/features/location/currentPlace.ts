@@ -8,7 +8,12 @@ export interface Place {
   city: string | null;
   /** A readable street line, e.g. "12, MG Road, Shahdara". */
   line: string | null;
+  /** Where the person was, rounded to 3 decimals (about 100 m). Used only as a household's address pin. */
+  pin?: { lat: number; lng: number } | null;
 }
+
+/** About 100 m: enough to group nearby pickups, never an exact location. */
+export const roundPin = (lat: number, lng: number) => ({ lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000 });
 
 export class PlaceError extends Error {
   constructor(public readonly code: 'denied' | 'off' | 'not_found' | 'failed') {
@@ -38,9 +43,10 @@ export function placeFromOsm(a: Record<string, string | undefined>): Place {
 
 /**
  * One-time lookup of where the person is, only when they tap "Use my current location".
- * Foreground permission only; no background tracking. The coordinates are not stored or
- * sent to Tolofy. On phones the address comes from the device's own geocoder; on the web
- * (no geocoder) it is looked up once with OpenStreetMap.
+ * Foreground permission only; no background tracking. Exact coordinates are not stored or sent
+ * to Tolofy; a household's address form keeps only a pin rounded to about 100 m (Place.pin), used to
+ * group nearby pickups for one collector. On phones the address comes from the device's own
+ * geocoder; on the web (no geocoder) it is looked up once with OpenStreetMap.
  */
 export async function getCurrentPlace(lang: 'en' | 'hi'): Promise<Place> {
   const perm = await Location.requestForegroundPermissionsAsync();
@@ -61,11 +67,11 @@ export async function getCurrentPlace(lang: 'en' | 'hi'): Promise<Place> {
       if (!res.ok) throw new Error(String(res.status));
       const body = (await res.json()) as { address?: Record<string, string> };
       if (!body.address) throw new PlaceError('not_found');
-      return placeFromOsm(body.address);
+      return { ...placeFromOsm(body.address), pin: roundPin(coords.latitude, coords.longitude) };
     }
     const [first] = await Location.reverseGeocodeAsync(coords);
     if (!first) throw new PlaceError('not_found');
-    return placeFromDevice(first);
+    return { ...placeFromDevice(first), pin: roundPin(coords.latitude, coords.longitude) };
   } catch (e) {
     throw e instanceof PlaceError ? e : new PlaceError('failed');
   }

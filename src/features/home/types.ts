@@ -1,5 +1,6 @@
+/** Same list as the server's pickup_state (see pickupTransitions.json). */
 export type PickupState =
-  | 'requested' | 'accepted' | 'scheduled' | 'missed' | 'weighed' | 'customer_accepted' | 'payment_confirmed' | 'closed' | 'cancelled' | 'rejected' | 'disputed';
+  | 'requested' | 'assigned' | 'confirmed' | 'en_route' | 'weighed' | 'completed' | 'no_show' | 'cancelled' | 'disputed';
 
 export interface PickupItem {
   id: string;
@@ -22,6 +23,21 @@ export interface CollectorIdentity {
   reviews: number;
 }
 
+/** The collector as the household sees it: public fields only; the number stays masked. */
+export interface AssignedCollector extends CollectorIdentity {
+  phoneMasked: string | null;
+  kept: boolean;
+  completedTogether: number;
+}
+
+export interface Slot {
+  slotId: string;
+  date: string;
+  windowStart: string;
+  windowEnd: string;
+  spotsLeft: number;
+}
+
 export interface PickupEvent {
   to: PickupState;
   actor: 'household' | 'collector' | 'system';
@@ -36,7 +52,14 @@ export interface Pickup {
   locality: string;
   windowStart: string | null;
   windowEnd: string | null;
-  scheduledFor: string | null;
+  slotId: string | null;
+  slotDate: string | null;
+  assignedAt: string | null;
+  confirmedAt: string | null;
+  /** Waiting on the waitlist: nobody qualified for the slot yet. */
+  waitlisted: boolean;
+  /** Both sides: whether the other side's number can be fetched right now (confirmed and near the window). */
+  phoneAvailable: boolean;
   notes: string | null;
   createdAt: string;
   codeVerified: boolean;
@@ -51,32 +74,27 @@ export interface Pickup {
   sample?: boolean;
   // household view
   verifyCode?: string | null;
-  collector?: CollectorIdentity | null;
+  collector?: AssignedCollector | null;
+  canKeep?: boolean;
+  canRequestDifferent?: boolean;
+  canReportNoShow?: boolean;
   reviewed?: boolean;
-  // collector view (after acceptance only)
+  // collector view: address and pin only once the collector has accepted
   householdName?: string;
-  householdPhone?: string;
+  phoneMasked?: string | null;
   address?: string;
-}
-
-export interface OpenPickup {
-  id: string;
-  pincode: string;
-  locality: string;
-  windowStart: string | null;
-  windowEnd: string | null;
-  createdAt: string;
-  preferred: boolean;
-  societyDrive: string | null;
-  items: { gradeCode: string; estKg: number }[];
+  pin?: { lat: number; lng: number } | null;
 }
 
 export interface HouseholdMe {
   id: string;
   displayName: string;
   repeatReminderDays: number | null;
-  addresses: { id: string; label: string; address: string; pincode: string; locality: string }[];
+  materials: string[];
+  addresses: { id: string; label: string; address: string; pincode: string; locality: string; pin: { lat: number; lng: number } | null }[];
+  /** Linked by partner ID or a collector's invite link: gets a preference bonus, never a guarantee. */
   myKabadiwala: CollectorIdentity | null;
+  keptCollector: CollectorIdentity | null;
 }
 
 /** One row of the household rate list. Indicative only; the rate is agreed at the door after weighing. */
@@ -100,9 +118,22 @@ export interface SocietyDrive {
   collector?: CollectorIdentity | null;
 }
 
+export interface ServiceZone {
+  id: string;
+  name: string;
+  city: string;
+  pincodes: string[];
+}
+
 export interface CollectorHomeMe {
   profile: (CollectorIdentity & { accepts: boolean }) | null;
   pincodes: string[];
+  zones: { id: string; name: string }[];
+  /** Has an approved verification; only verified collectors are assigned pickups. */
+  verified: boolean;
   drives: SocietyDrive[];
   reviews: { rating: number; comment: string | null; at: string }[];
 }
+
+export type DifferentReason = 'timing' | 'behaviour' | 'weighing' | 'language' | 'other';
+export const DIFFERENT_REASONS: DifferentReason[] = ['timing', 'behaviour', 'weighing', 'language', 'other'];

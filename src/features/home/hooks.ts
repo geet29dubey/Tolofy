@@ -30,9 +30,18 @@ export const useCollectorHome = () => {
   const api = useHomeApi();
   return useQuery({ queryKey: ['home', 'collector'], queryFn: () => api.collectorMe(), enabled: homeEnabled() });
 };
-export const useOpenPickups = (enabled: boolean) => {
+export const useAvailableSlots = (enabled = true) => {
   const api = useHomeApi();
-  return useQuery({ queryKey: ['home', 'open'], queryFn: () => api.openPickups(), enabled: homeEnabled() && enabled, refetchInterval: 30_000 });
+  return useQuery({ queryKey: ['home', 'slots'], queryFn: () => api.availableSlots(), enabled: homeEnabled() && enabled });
+};
+export const usePickup = (id: string) => {
+  const api = useHomeApi();
+  return useQuery({ queryKey: ['home', 'pickup', id], queryFn: () => api.getPickup(id), enabled: homeEnabled() && !!id, refetchInterval: 30_000 });
+};
+/** A collector's stops for one IST day (default today), in time order. */
+export const useMyRoute = (date: string | null = null) => {
+  const api = useHomeApi();
+  return useQuery({ queryKey: ['home', 'route', date], queryFn: () => api.myRoute(date), enabled: homeEnabled(), refetchInterval: 30_000 });
 };
 export const useAssignedPickups = () => {
   const api = useHomeApi();

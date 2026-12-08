@@ -17,3 +17,6 @@ export const telUrl = (phone: string): string => `tel:+91${phone.replace(/\D/g, 
 
 export const weighmentUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/w/${token}`;
 export const reputationUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/rep/${token}`;
+
+/** A collector's invite for households, served at /join/c/<token>. */
+export const collectorInviteUrl = (token: string): string => `${config.webBaseUrl.replace(/\/$/, '')}/join/c/${token}`;

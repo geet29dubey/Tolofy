@@ -19,20 +19,24 @@ interface Props {
   detail?: string;
   /** Replaces the status word when the generic one would mislead (e.g. a classified difference is not a two-sided confirmation). */
   word?: string;
+  /** Replaces the status icon with a more specific one (still paired with the word). */
+  icon?: keyof typeof Ionicons.glyphMap;
+  testID?: string;
 }
 
 /** A status colour always comes with an icon and a word. */
-export function StatusChip({ status, detail, word: wordOverride }: Props) {
+export function StatusChip({ status, detail, word: wordOverride, icon, testID }: Props) {
   const { t } = useTranslation();
   const s = map[status];
   const word = wordOverride ?? t(`common.status.${status}`);
   return (
     <View
       accessible
+      testID={testID}
       accessibilityLabel={detail ? `${word}. ${detail}` : word}
       style={[styles.chip, { backgroundColor: s.bg, borderColor: status === 'private' ? colors.graphite : s.bg }]}
     >
-      <Ionicons name={s.icon} size={18} color={s.fg} />
+      <Ionicons name={icon ?? s.icon} size={18} color={s.fg} />
       <AppText variant="bodyStrong" color={s.fg}>
         {detail ? `${word} · ${detail}` : word}
       </AppText>
