@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { randomUUID } from 'expo-crypto';
@@ -94,6 +94,8 @@ function Inner() {
         <AppText variant="bodyStrong">{t('household.when')}</AppText>
         <AppText variant="secondary">{t('household.slotHint')}</AppText>
         {slots.data && slots.data.length === 0 ? <AppText testID="hh-no-slots">{t('household.noSlots')}</AppText> : null}
+        {slots.isLoading ? <ActivityIndicator color={p.primary} /> : null}
+        {slots.error ? <AppText variant="bodyStrong" color={p.errorText} testID="hh-slots-error">{`⚠ ${slots.error.message}`}</AppText> : null}
         <View style={styles.chips}>
           {slots.data?.map((s, i) => (
             <Chip key={`${s.slotId}:${s.date}`} testID={`hh-slot-${i}`}
