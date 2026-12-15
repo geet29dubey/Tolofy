@@ -5,7 +5,7 @@ import { devApi as devTrader } from '@/features/trader/hooks';
 import { useSessionStore } from '@/stores/session';
 import type { TrustApi } from './api';
 import { loadDisputes, openDisputeFor, stepDispute } from './devStore';
-import { suppressCell, type RateCell, type ReputationCard, type SharedReputation } from './types';
+import { suppressCell, type Verification, type RateCell, type ReputationCard, type SharedReputation } from './types';
 
 const SHARES = 'tolofy.devReputation.v1';
 type Share = { id: string; token: string; expiresAt: string; revokedAt: string | null; createdAt: string; card: SharedReputation };
@@ -47,9 +47,36 @@ async function card(days: number): Promise<ReputationCard> {
   };
 }
 
+const VERIFY = 'tolofy.devVerifications.v1';
+async function verifications(): Promise<Verification[]> {
+  try {
+    return JSON.parse((await AsyncStorage.getItem(VERIFY)) ?? '[]') as Verification[];
+  } catch {
+    return [];
+  }
+}
+
 /** Development stand-in: same rules, local data, sample rate cells labelled as such by the screen. */
 export const devTrustApi: TrustApi = {
   isSample: true,
+  myVerifications: async () => {
+    const all = await verifications();
+    return all.length ? [all[all.length - 1]!] : [];
+  },
+  async submitVerification(p) {
+    const all = await verifications();
+    const last = all[all.length - 1];
+    if (last?.status === 'submitted') throw Object.assign(new Error('your ID is already being checked'), { code: '55000' });
+    if (last?.status === 'approved') throw Object.assign(new Error('your ID is already verified'), { code: '55000' });
+    if (!p.frontPath) throw Object.assign(new Error('add a photo of the ID'), { code: '22023' });
+    const v: Verification = { id: newToken(), kind: 'id_proof', status: 'submitted', idType: p.idType, submittedAt: new Date().toISOString(), reviewedAt: null, reviewNote: null };
+    try {
+      await AsyncStorage.setItem(VERIFY, JSON.stringify([...all, v]));
+    } catch {
+      // dev only
+    }
+    return v.id;
+  },
   myDisputes: async () => copy(await loadDisputes()),
   async ownerAction(id, action, note, evidence, resolution) {
     if (action === 'respond') await stepDispute(id, 'responded', 'owner', 'response', note, evidence);

@@ -8,6 +8,7 @@ import { gradeLabel } from '@/features/catalogue/labels';
 import { HomeGate } from '@/features/home/HomeGate';
 import { useAssignedPickups, useCollectorHome, useHomeApi, useHomeMutation, useMyRoute } from '@/features/home/hooks';
 import { PickupStateChip } from '@/features/home/PickupStateChip';
+import { useVerifications } from '@/features/trust/hooks';
 import { dayText, windowText } from '@/features/home/slotFormat';
 import type { Pickup } from '@/features/home/types';
 import { collectorInviteUrl, whatsappUrl } from '@/lib/links';
@@ -26,6 +27,7 @@ function Inner() {
   const p = useTheme();
   const me = useCollectorHome();
   const accepts = !!me.data?.profile?.accepts;
+  const idCheck = useVerifications(!!me.data?.profile && !me.data.verified);
   const route = useMyRoute();
   const all = useAssignedPickups();
   const todayIds = new Set((route.data ?? []).map((r) => r.id));
@@ -38,7 +40,8 @@ function Inner() {
       <SetupCard />
       {me.data?.profile && !me.data.verified ? (
         <Card testID="hp-not-verified" onPress={() => router.push('/trust-card')}>
-          <StatusChip status="pending" word={t('homePickups.notVerified')} />
+          <StatusChip status="pending" word={t(idCheck.data?.some((v) => v.kind === 'id_proof' && v.status === 'submitted') ? 'homePickups.underReview' : 'homePickups.notVerified')} />
+          <Button variant="secondary" icon="shield-checkmark-outline" label={t('trust.verify.title')} onPress={() => router.push('/trust-card')} testID="hp-verify-id" />
         </Card>
       ) : null}
 

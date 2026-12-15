@@ -63,7 +63,15 @@ select '<zone id>', d, t.s, t.e, 20 from generate_series(1, 7) d, (values ('10:0
 update public.assignment_settings set value = 0.35 where key = 'weight_route';
 ```
 
-Collectors are assigned only after their verification is approved (Trust card → ID proof; approve in `public.verifications`). All weights and limits with notes: `select * from public.assignment_settings;`. Every assignment and its scores: `public.assignment_log`.
+Collectors are assigned only after their ID is approved. They send it from **Trust card → Verify your ID** (masked Aadhaar, PAN, voter ID or driving licence; front photo, optional back). To review:
+
+```sql
+select * from private.pending_verifications;                          -- waiting, oldest first
+select private.review_verification('<id>', true, null);                -- approve
+select private.review_verification('<id>', false, 'Photo is blurred'); -- reject; the reason is shown to them
+```
+
+Open the photos in Supabase → Storage → `verification-docs` at the paths the queue lists. Rejecting an approved row later withdraws the approval. Never accept a full (unmasked) Aadhaar photo: reject it and ask for masked Aadhaar. All weights and limits with notes: `select * from public.assignment_settings;`. Every assignment and its scores: `public.assignment_log`.
 
 ## 3. App builds (EAS)
 
@@ -118,6 +126,7 @@ Automated on every push (`.github/workflows/ci.yml`): typecheck, lint, 125+ unit
 
 - **Collected:** phone number (account; in Tolofy Home it is never shown to the other side, only revealed near the pickup window), name and business details, ledger records you enter, approximate area/pincode, photos you attach as evidence, voice is converted to text on the device's recogniser and not stored by Tolofy.
 - **Location (precise, optional):** read once, in the foreground, only when the person taps "Use my current location" on an address form. It is turned into an address on the device (Android/iOS geocoder) and only the resulting text fields the person reviews are saved. For business addresses coordinates are not stored. For Tolofy Home household addresses, a pin rounded to 3 decimals (about 100 m) is stored to send a nearby collector; it is used inside the database for route fit, and the assigned collector sees it with the address only after confirming the pickup. Background location is blocked in `app.json`. On the web build the coordinates are sent once to OpenStreetMap Nominatim to look up the address. Declare it as "Location: approximate and precise, app functionality, optional, not shared".
+- **Government ID (collectors, optional):** photos of an ID the business chooses to send, stored privately for Tolofy staff to verify them; never shown to households (they see only a "Verified" badge). Aadhaar only in masked form. Declare it under "Personal info: other info" (or "Government ID" if offered), collected, not shared, optional, for fraud prevention and security.
 - **Financial info (UPI ID, optional, Tolofy Home):** a household may save their UPI ID so the collector can pay them. Encrypted at rest; shown only to the collector assigned to that pickup, only once they are on the way. Declare it as "Financial info: other financial info, optional, app functionality, shared only with the collector for that pickup".
 - **Shared:** only what you choose to share: receipts and weights by link, published storefront fields, market offers/listings, trust card by consent. No advertising, no sale of data.
 - **Security:** encrypted in transit; phone numbers and addresses encrypted at rest; row-level security per business.

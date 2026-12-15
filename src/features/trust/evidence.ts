@@ -12,6 +12,11 @@ import { newId } from '@/db/ids';
  * Without a backend (development) it returns the local file URI.
  */
 export async function pickAndUploadEvidence(useCamera: boolean): Promise<string | null> {
+  return pickAndUploadPhoto(useCamera, 'evidence');
+}
+
+/** Same as above for a given folder: 'evidence' (disputes) or 'id-proof' (ID checked by Tolofy staff). */
+export async function pickAndUploadPhoto(useCamera: boolean, folder: 'evidence' | 'id-proof'): Promise<string | null> {
   const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, allowsEditing: false };
   if (useCamera) {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
@@ -27,7 +32,7 @@ export async function pickAndUploadEvidence(useCamera: boolean): Promise<string 
   if (!sb) return small.uri;
   const { data: m } = await sb.from('memberships').select('org_id').limit(1).single();
   if (!m) throw new Error('no organisation');
-  const path = `${m.org_id as string}/evidence/${newId()}.jpg`;
+  const path = `${m.org_id as string}/${folder}/${newId()}.jpg`;
   const body = Platform.OS === 'web' ? await (await fetch(small.uri)).blob() : await new File(small.uri).bytes();
   const { error } = await sb.storage.from('verification-docs').upload(path, body, { contentType: 'image/jpeg', upsert: false });
   if (error) throw error;

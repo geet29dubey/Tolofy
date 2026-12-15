@@ -687,6 +687,26 @@ export const hi: Resources = {
       disputeNote: 'वजह',
       open: 'भुगतान हिसाब',
     },
+    verify: {
+      title: 'अपनी ID जाँच करवाएँ', // i18n-review
+      why: 'घरों के पिकअप भेजने से पहले Tolofy आपकी ID जाँचता है। घर वालों को सिर्फ़ "जाँचा हुआ" निशान दिखता है, आपकी ID या उसका नंबर नहीं।', // i18n-review
+      type: 'ID का प्रकार', // i18n-review
+      types: { aadhaar_masked: 'मास्क्ड आधार', pan: 'PAN कार्ड', voter_id: 'वोटर ID', driving_licence: 'ड्राइविंग लाइसेंस' }, // i18n-review
+      aadhaarNote: 'मास्क्ड आधार ही लगाएँ: इसमें सिर्फ़ आख़िरी 4 अंक दिखते हैं। इसे mAadhaar या DigiLocker ऐप से डाउनलोड कर सकते हैं।', // i18n-review
+      front: 'ID का आगे का हिस्सा', // i18n-review
+      back: 'ID का पीछे का हिस्सा (ज़रूरी नहीं)', // i18n-review
+      takePhoto: 'फ़ोटो लें', // i18n-review
+      choosePhoto: 'फ़ोटो चुनें', // i18n-review
+      added: 'फ़ोटो जुड़ गई', // i18n-review
+      consent: 'मैं सहमत हूँ कि मेरी जाँच के लिए Tolofy के कर्मचारी यह ID देख सकते हैं। यह निजी रखी जाती है और किसी और को नहीं दिखती।', // i18n-review
+      send: 'जाँच के लिए भेजें', // i18n-review
+      status: { none: 'अभी जाँच नहीं हुई', submitted: 'Tolofy जाँच कर रहा है', approved: 'ID जाँची हुई', rejected: 'मंज़ूर नहीं हुई' }, // i18n-review
+      reason: 'कारण: {{reason}}', // i18n-review
+      sentOn: '{{date}} को भेजी', // i18n-review
+      tryAgain: 'नई ID भेजें', // i18n-review
+      ownerOnly: 'ID सिर्फ़ मालिक या मैनेजर भेज सकते हैं।', // i18n-review
+      sample: 'सैंपल मोड: इस ID की कोई जाँच नहीं करता।', // i18n-review
+    },
     card: {
       title: 'मेरा भरोसा कार्ड',
       intro: 'Tolofy पर आपके रिकॉर्ड का सार। जब तक आप शेयर न करें, कोई नहीं देखता।',
@@ -924,6 +944,7 @@ export const hi: Resources = {
     noMine: 'अभी कोई पिकअप नहीं।',
     privacy: 'पूरा पता मानने के बाद दिखेगा। फ़ोन नंबर सिर्फ़ आने के समय के पास दिखेंगे।',
     showNumber: 'नंबर दिखाएँ',
+    underReview: 'आपकी ID की जाँच हो रही है। जाँच पूरी होने पर Tolofy आपको घरों के पिकअप भेजेगा।', // i18n-review
     notVerified: 'Tolofy सिर्फ़ जाँचे हुए कलेक्टर को पिकअप देता है। ट्रस्ट कार्ड में अपना ID प्रूफ़ जोड़ें।',
     zones: 'मेरे इलाके',
     invite: 'घरों को बुलाएँ',

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Dispute, DisputeEvent, DisputeThread, PublicWeighment, RateCell, ReputationCard, ReputationShare, SharedReputation } from './types';
+import type { IdType, Verification, VerificationStatus, Dispute, DisputeEvent, DisputeThread, PublicWeighment, RateCell, ReputationCard, ReputationShare, SharedReputation } from './types';
 
 /** Trust features that are not Trader-only: disputes, reputation, aggregate rates, and the counterparty's link actions. */
 export interface TrustApi {
@@ -15,7 +15,13 @@ export interface TrustApi {
   revokeReputation(id: string): Promise<void>;
   sharedReputation(token: string): Promise<SharedReputation | null>;
   rates(gradeCode: string, months?: number): Promise<RateCell[]>;
+  /** Latest ID check per kind for the caller's business. */
+  myVerifications(): Promise<Verification[]>;
+  submitVerification(p: { idType: IdType; frontPath: string; backPath: string | null }): Promise<string>;
 }
+
+export const toVerification = (r: Row): Verification => ({ id: s(r.id), kind: s(r.kind), status: s(r.status) as VerificationStatus,
+  idType: ns(r.id_type) as IdType | null, submittedAt: s(r.submitted_at), reviewedAt: ns(r.reviewed_at), reviewNote: ns(r.review_note) });
 
 type Row = Record<string, unknown>;
 const n = (v: unknown) => Number(v ?? 0);
@@ -49,6 +55,8 @@ const toCard = (r: Row): ReputationCard => ({
 export function supabaseTrustApi(sb: SupabaseClient): TrustApi {
   return {
     isSample: false,
+    myVerifications: async () => ((await rpc<Row[]>(sb, 'my_verifications')) ?? []).map(toVerification),
+    submitVerification: (p) => rpc<string>(sb, 'submit_verification', { p_payload: { id_type: p.idType, front_path: p.frontPath, back_path: p.backPath } }),
     async myDisputes() {
       return (await rpc<Row[]>(sb, 'my_disputes')).map((d) => ({
         id: s(d.id), subjectType: s(d.subject_type) as Dispute['subjectType'], subjectId: s(d.subject_id), raisedBy: s(d.raised_by) as 'owner',

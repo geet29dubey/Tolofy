@@ -111,3 +111,18 @@ export function suppressCell(c: { month: string; region: string; direction: 'buy
   if (c.n >= MIN_OBSERVATIONS && c.orgs >= MIN_ORGS) return { ...c, suppressed: false };
   return { month: c.month, region: c.region, direction: c.direction, suppressed: true };
 }
+
+export type IdType = 'aadhaar_masked' | 'pan' | 'voter_id' | 'driving_licence';
+export const ID_TYPES: IdType[] = ['aadhaar_masked', 'pan', 'voter_id', 'driving_licence'];
+export type VerificationStatus = 'submitted' | 'approved' | 'rejected';
+
+/** The latest ID check for the business. Photos are never sent back; staff view them in the dashboard. */
+export interface Verification {
+  id: string;
+  kind: string;
+  status: VerificationStatus;
+  idType: IdType | null;
+  submittedAt: string;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+}

@@ -6,6 +6,7 @@ import { AppText, Button, Card, Checkbox, ChoiceRow, Screen, StatusChip } from '
 import { shareReceiptLink } from '@/features/receipts/share';
 import { useReputation, useTrustMutation } from '@/features/trust/hooks';
 import { ReputationView } from '@/features/trust/ReputationView';
+import { VerifyIdCard } from '@/features/trust/VerifyIdCard';
 import { formatDate } from '@/lib/format';
 import { reputationUrl } from '@/lib/links';
 import { useSessionStore } from '@/stores/session';
@@ -26,6 +27,7 @@ export default function TrustCardScreen() {
   return (
     <Screen topInset={false}>
       <Stack.Screen options={{ headerShown: true, title: t('trust.card.title'), headerStyle: { backgroundColor: p.header }, headerTintColor: p.onHeader }} />
+      <VerifyIdCard />
       <AppText variant="secondary">{t('trust.card.intro')}</AppText>
       {q.data ? <ReputationView c={q.data} title={profile?.name ?? ''} subtitle={profile?.area} /> : null}
 
