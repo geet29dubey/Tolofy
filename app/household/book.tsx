@@ -28,12 +28,14 @@ function Inner() {
   const me = useHouseholdMe();
   const { material } = useLocalSearchParams<{ material?: string }>();
   const [onlyMaterial, setOnlyMaterial] = useState<string | null>(material && activeMaterials().some((m) => m.id === material) ? material : null);
-  const addr = me.data?.addresses[0];
+  const [addrId, setAddrId] = useState<string | null>(null);
+  const addresses = me.data?.addresses ?? [];
+  const addr = addresses.find((a) => a.id === addrId) ?? addresses[0];
   const drives = useQuery({ queryKey: ['home', 'drives', addr?.pincode], queryFn: () => api.drives(addr!.pincode), enabled: !!addr });
   const [grade, setGrade] = useState<string[]>([]);
   const [kg, setKg] = useState('');
   const [items, setItems] = useState<{ gradeCode: string; estKg: number }[]>([]);
-  const slots = useAvailableSlots(!!addr);
+  const slots = useAvailableSlots(!!addr, addr?.id ?? null);
   const [slot, setSlot] = useState<{ slotId: string; date: string } | null>(null);
   const [drive, setDrive] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
@@ -90,6 +92,18 @@ function Inner() {
         <AppText variant="secondary">{t('household.blockedWhy')}</AppText>
       </Card>
 
+      {addresses.length > 1 ? (
+        <Card testID="hh-pick-address">
+          <AppText variant="bodyStrong">{t('household.pickAddress')}</AppText>
+          <View style={styles.chips}>
+            {addresses.map((a, i) => (
+              <Chip key={a.id} testID={`hh-addr-${i}`} label={`${a.label} · ${a.locality}`} selected={addr?.id === a.id}
+                onPress={() => { setAddrId(a.id); setSlot(null); setDrive(null); }} />
+            ))}
+          </View>
+          {addr ? <AppText variant="secondary">{addr.address}</AppText> : null}
+        </Card>
+      ) : null}
       <Card>
         <AppText variant="bodyStrong">{t('household.when')}</AppText>
         <AppText variant="secondary">{t('household.slotHint')}</AppText>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Stack, useLocalSearchParams } from 'expo-router';
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AmountText, AppText, Button, Card, ChoiceRow, Screen, StatusChip, TextField } from '@/components/ui';
 import { gradeLabel } from '@/features/catalogue/labels';
@@ -100,6 +101,7 @@ function Inner() {
       {pk.state === 'weighed' && pk.paidPaise != null ? <AppText variant="bodyStrong">{t('homePickups.waitingConfirm')}</AppText> : null}
       {actions.includes('record_payment') ? (
         <Card>
+          <PayPreference id={pk.id} />
           <AppText variant="bodyStrong">{t('homePickups.payMode')}</AppText>
           <ChoiceRow options={['cash', 'upi'] as const} value={mode} onChange={setMode} label={(m) => tDynamic(t, `ledger.modes.${m}`)} testIDPrefix="hp-mode" />
           {mode === 'upi' ? <TextField label={t('homePickups.payRef')} value={ref} onChangeText={setRef} autoCapitalize="characters" /> : null}
@@ -113,6 +115,20 @@ function Inner() {
       {actions.includes('cancel') ? <Button variant="secondary" label={t('homePickups.giveUp')} onPress={() => ask(t('homePickups.giveUp'), 'cancel')} testID="hp-give-up" /> : null}
       {act.error ? <AppText variant="bodyStrong" color={p.errorText}>{`⚠ ${act.error.message}`}</AppText> : null}
     </Screen>
+  );
+}
+
+/** How the household likes to be paid, and their UPI ID while the collector is at the door. */
+function PayPreference({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const api = useHomeApi();
+  const q = useQuery({ queryKey: ['home', 'stop-payment', id], queryFn: () => api.stopPayment(id) });
+  if (!q.data) return null;
+  return (
+    <View testID="hp-pay-pref">
+      <AppText>{t('homePickups.payPrefers', { mode: tDynamic(t, `household.profile.payout.${q.data.payoutMode}`) })}</AppText>
+      {q.data.upiId ? <AppText variant="bodyStrong" selectable testID="hp-pay-upi">{t('homePickups.payUpi', { upi: q.data.upiId })}</AppText> : null}
+    </View>
   );
 }
 

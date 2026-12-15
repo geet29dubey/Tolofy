@@ -32,7 +32,7 @@ function Inner() {
   const setK = useHomeMutation((api, v: string | null) => api.setKabadiwala(v));
   return (
     <>
-      <Stack.Screen options={{ headerShown: true, header: () => <AppHeader showProfile={false} /> }} />
+      <Stack.Screen options={{ headerShown: true, header: () => <AppHeader showProfile profileHref="/household/profile" /> }} />
       <Screen topInset={false} footer={<Button icon="add-circle" label={t('household.book')} onPress={() => router.push('/household/book')} testID="hh-book" />}>
         <AppText variant="heading">{me.data?.displayName ? t('home.greeting', { name: me.data.displayName }) : t('home.greetingPlain')}</AppText>
         <AppText variant="secondary">{t('household.noFee')}</AppText>
@@ -91,7 +91,7 @@ function Inner() {
             </View>
           </Card>
         ))}
-        <Button variant="secondary" icon="settings-outline" label={t('settings.title')} onPress={() => router.push('/settings')} />
+        <Button variant="secondary" icon="person-circle-outline" label={t('household.profile.open')} onPress={() => router.push('/household/profile')} testID="hh-open-profile" />
       </Screen>
     </>
   );

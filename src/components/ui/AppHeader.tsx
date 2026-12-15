@@ -8,7 +8,7 @@ import { LanguageToggle } from './LanguageToggle';
 import { Logo } from './Logo';
 
 /** Green app header: logo on its own cream panel, language toggle on the right. */
-export function AppHeader({ showProfile = false }: { showProfile?: boolean }) {
+export function AppHeader({ showProfile = false, profileHref = '/me' }: { showProfile?: boolean; profileHref?: '/me' | '/household/profile' }) {
   const p = useTheme();
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -18,7 +18,7 @@ export function AppHeader({ showProfile = false }: { showProfile?: boolean }) {
       <View style={styles.right}>
         <LanguageToggle />
         {showProfile ? (
-          <Pressable testID="header-profile" accessibilityRole="button" accessibilityLabel={t('tabs.profile')} onPress={() => router.push('/me')} style={styles.icon}>
+          <Pressable testID="header-profile" accessibilityRole="button" accessibilityLabel={t('tabs.profile')} onPress={() => router.push(profileHref)} style={styles.icon}>
             <Ionicons name="person-circle" size={34} color={colors.cream} />
           </Pressable>
         ) : null}

@@ -86,12 +86,38 @@ export interface Pickup {
   pin?: { lat: number; lng: number } | null;
 }
 
+export type PayoutMode = 'cash' | 'upi' | 'either';
+export const PAYOUT_MODES: PayoutMode[] = ['either', 'cash', 'upi'];
+
+export interface HouseholdAddress {
+  id: string;
+  label: string;
+  address: string;
+  pincode: string;
+  locality: string;
+  pin: { lat: number; lng: number } | null;
+  /** A pickup in progress uses it: it cannot be edited or removed until that pickup ends. */
+  busy: boolean;
+}
+
+export interface AddressInput {
+  label?: string | null;
+  address: string;
+  pincode: string;
+  locality: string;
+  pin?: { lat: number; lng: number } | null;
+}
+
 export interface HouseholdMe {
   id: string;
   displayName: string;
   repeatReminderDays: number | null;
   materials: string[];
-  addresses: { id: string; label: string; address: string; pincode: string; locality: string; pin: { lat: number; lng: number } | null }[];
+  /** How they like to be paid at the door. 'either' lets the collector choose. */
+  payoutMode: PayoutMode;
+  /** Their own UPI ID; the assigned collector sees it only once on the way. */
+  upiId: string | null;
+  addresses: HouseholdAddress[];
   /** Linked by partner ID or a collector's invite link: gets a preference bonus, never a guarantee. */
   myKabadiwala: CollectorIdentity | null;
   keptCollector: CollectorIdentity | null;

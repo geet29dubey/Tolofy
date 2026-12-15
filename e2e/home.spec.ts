@@ -108,7 +108,8 @@ test('household can sign out from Settings', async ({ page }) => {
   await tid(page, 'hh-pincode').fill('110092');
   await tid(page, 'hh-locality').fill('Shahdara');
   await tid(page, 'household-save').click();
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await tid(page, 'hh-open-profile').click();
+  await tid(page, 'hh-profile-settings').click();
   await tid(page, 'sign-out').click();
   await expect(page).toHaveURL(/onboarding\/phone/);
   await page.reload();

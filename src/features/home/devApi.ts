@@ -76,6 +76,9 @@ const save = async (st: DevHome) => {
   }
 };
 
+const UPI_RE = /^[a-z0-9._-]{2,64}@[a-z][a-z0-9]{1,63}$/;
+const addressBusy = (st: DevHome, id: string) =>
+  st.pickups.some((x) => x.addressId === id && ['requested', 'assigned', 'confirmed', 'en_route', 'weighed', 'disputed'].includes(x.state));
 const maskPhone = (p: string | null | undefined) => (p ? `+91 ••••• •••${p.slice(-2)}` : null);
 
 function identity(st: DevHome, org: string | null): CollectorIdentity | null {
@@ -230,7 +233,50 @@ export const devHomeApi: HomeApi = {
     if (!h) return null;
     const { preferredOrg, prefs, ...rest } = h;
     const kept = Object.entries(prefs).find(([, v]) => v.keep)?.[0] ?? null;
-    return copy({ ...rest, myKabadiwala: identity(st, preferredOrg), keptCollector: identity(st, kept) });
+    const busy = (id: string) => addressBusy(st, id);
+    return copy({ ...rest, payoutMode: rest.payoutMode ?? 'either', upiId: rest.upiId ?? null,
+      addresses: rest.addresses.map((a) => ({ ...a, busy: busy(a.id) })), myKabadiwala: identity(st, preferredOrg), keptCollector: identity(st, kept) });
+  },
+  async updateProfile(p) {
+    const st = await load();
+    const h = myHousehold(st);
+    if (p.displayName !== undefined && (p.displayName.trim().length < 2 || p.displayName.trim().length > 60)) fail('enter a name of 2 to 60 letters', '22023');
+    const upi = p.upiId === undefined ? h.upiId ?? null : p.upiId ? p.upiId.trim().toLowerCase() : null;
+    if (upi && !UPI_RE.test(upi)) fail('enter a UPI ID like name@bank', '22023');
+    const mode = p.payoutMode ?? h.payoutMode ?? 'either';
+    if (mode === 'upi' && !upi) fail('add your UPI ID to be paid by UPI', '22023');
+    Object.assign(h, { displayName: p.displayName?.trim() ?? h.displayName, materials: p.materials ?? h.materials, payoutMode: mode, upiId: upi });
+    await save(st);
+  },
+  async saveAddress(id, a) {
+    const st = await load();
+    const h = myHousehold(st);
+    if (a.address.trim().length < 5) fail('enter the full address', '22023');
+    if (!/^[1-9]\d{5}$/.test(a.pincode)) fail('enter a 6-digit pincode', '22023');
+    if (a.locality.trim().length < 2) fail('enter the area or locality', '22023');
+    const pin = a.pin ? { lat: Math.round(a.pin.lat * 1000) / 1000, lng: Math.round(a.pin.lng * 1000) / 1000 } : null;
+    const fields = { address: a.address.trim(), pincode: a.pincode, locality: a.locality.trim(), pin };
+    if (!id) {
+      if (h.addresses.length >= 5) fail('you can keep up to 5 addresses', '22023');
+      const nid = newId();
+      h.addresses.push({ id: nid, label: a.label?.trim() || 'Home', ...fields, busy: false });
+      await save(st);
+      return nid;
+    }
+    const cur = h.addresses.find((x) => x.id === id) ?? fail('address not found', 'P0002');
+    if (addressBusy(st, id)) fail('this address has a pickup in progress; change it after the pickup', '55000');
+    Object.assign(cur, fields, a.label?.trim() ? { label: a.label.trim() } : {});
+    await save(st);
+    return id;
+  },
+  async removeAddress(id) {
+    const st = await load();
+    const h = myHousehold(st);
+    if (!h.addresses.some((x) => x.id === id)) fail('address not found', 'P0002');
+    if (h.addresses.length <= 1) fail('keep at least one address', '55000');
+    if (addressBusy(st, id)) fail('this address has a pickup in progress; remove it after the pickup', '55000');
+    h.addresses = h.addresses.filter((x) => x.id !== id);
+    await save(st);
   },
   async setup(p) {
     const st = await load();
@@ -238,7 +284,8 @@ export const devHomeApi: HomeApi = {
     const pin = p.pin ? { lat: Math.round(p.pin.lat * 1000) / 1000, lng: Math.round(p.pin.lng * 1000) / 1000 } : null;
     st.households[me()] = { id: prev?.id ?? newId(), displayName: p.displayName, repeatReminderDays: prev?.repeatReminderDays ?? null,
       materials: p.materials ?? prev?.materials ?? [], preferredOrg: prev?.preferredOrg ?? null, prefs: prev?.prefs ?? {},
-      addresses: [...(prev?.addresses ?? []), { id: newId(), label: 'Home', address: p.address, pincode: p.pincode, locality: p.locality, pin }] };
+      payoutMode: prev?.payoutMode ?? 'either', upiId: prev?.upiId ?? null,
+      addresses: [...(prev?.addresses ?? []), { id: newId(), label: 'Home', address: p.address, pincode: p.pincode, locality: p.locality, pin, busy: false }] };
     await save(st);
   },
   async setKabadiwala(ref) {
@@ -452,6 +499,13 @@ export const devHomeApi: HomeApi = {
     }
     await save(st);
     return accept ? 'confirmed' : 'declined';
+  },
+  async stopPayment(id) {
+    const st = await load();
+    const p = myStop(st, id);
+    const h = st.households[p.householdUser];
+    const mode = h?.payoutMode ?? 'either';
+    return { payoutMode: mode, upiId: ['en_route', 'weighed'].includes(p.state) && mode !== 'cash' ? h?.upiId ?? null : null };
   },
   async householdPhone(id) {
     const st = await load();

@@ -868,6 +868,36 @@ export const hi: Resources = {
       done: '{{name}} अब आपके पसंदीदा कलेक्टर हैं।',
       invalid: 'यह न्योता लिंक पुराना हो गया है या पहले इस्तेमाल हो चुका है।',
     },
+    profile: {
+      title: 'मेरी प्रोफ़ाइल', // i18n-review
+      open: 'मेरी प्रोफ़ाइल', // i18n-review
+      name: 'नाम', // i18n-review
+      phone: 'मोबाइल नंबर', // i18n-review
+      phoneNote: 'पिकअप के समय के पास तक कलेक्टर आपका नंबर नहीं देखते।', // i18n-review
+      save: 'सेव करें', // i18n-review
+      saved: 'सेव हो गया', // i18n-review
+      addresses: 'मेरे पते', // i18n-review
+      addAddress: 'एक और पता जोड़ें', // i18n-review
+      newAddress: 'नया पता', // i18n-review
+      label: 'इस पते का नाम (घर, ऑफ़िस…)', // i18n-review
+      edit: 'बदलें', // i18n-review
+      remove: 'हटाएँ', // i18n-review
+      removeConfirm: 'यह पता हटाएँ?', // i18n-review
+      cancel: 'रद्द करें', // i18n-review
+      busy: 'इस पते पर पिकअप बुक है। वह पिकअप होने के बाद इसे बदल सकते हैं।', // i18n-review
+      materials: 'मेरे पास आम तौर पर क्या होता है', // i18n-review
+      payments: 'भुगतान', // i18n-review
+      payoutTitle: 'मुझे पैसे कैसे चाहिए', // i18n-review
+      payout: { either: 'नकद या UPI', cash: 'सिर्फ़ नकद', upi: 'सिर्फ़ UPI' }, // i18n-review
+      upi: 'मेरी UPI ID', // i18n-review
+      upiHint: 'जैसे name@bank. कलेक्टर इसे सिर्फ़ रास्ते में होने पर देखते हैं, ताकि आपको पैसे भेज सकें।', // i18n-review
+      received: 'मिले पैसे', // i18n-review
+      receivedTotal: '{{n}} पिकअप से {{amount}}', // i18n-review
+      noReceived: 'अभी तक कोई भुगतान नहीं।', // i18n-review
+      language: 'भाषा', // i18n-review
+      more: 'मैसेज, मेरा डेटा और खाता', // i18n-review
+    },
+    pickAddress: 'पिकअप का पता', // i18n-review
     notAvailable: 'Tolofy होम जल्द आ रहा है।',
   },
   homePickups: {
@@ -914,6 +944,8 @@ export const hi: Resources = {
     payMode: 'कैसे दिया',
     payRef: 'UPI रेफ़रेंस (अपनी मर्ज़ी से)',
     waitingConfirm: 'घर वालों के भुगतान पक्का करने का इंतज़ार।',
+    payPrefers: 'घर वाले चाहते हैं: {{mode}}', // i18n-review
+    payUpi: 'UPI ID: {{upi}}', // i18n-review
     cancel: 'रद्द करें',
     call: 'कॉल करें',
     addToHisaab: 'मेरे हिसाब में जोड़ें',

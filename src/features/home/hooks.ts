@@ -30,9 +30,9 @@ export const useCollectorHome = () => {
   const api = useHomeApi();
   return useQuery({ queryKey: ['home', 'collector'], queryFn: () => api.collectorMe(), enabled: homeEnabled() });
 };
-export const useAvailableSlots = (enabled = true) => {
+export const useAvailableSlots = (enabled = true, addressId: string | null = null) => {
   const api = useHomeApi();
-  return useQuery({ queryKey: ['home', 'slots'], queryFn: () => api.availableSlots(), enabled: homeEnabled() && enabled });
+  return useQuery({ queryKey: ['home', 'slots', addressId], queryFn: () => api.availableSlots(addressId), enabled: homeEnabled() && enabled });
 };
 export const usePickup = (id: string) => {
   const api = useHomeApi();

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AssignedCollector, CollectorHomeMe, CollectorIdentity, DifferentReason, HouseholdMe, HouseholdRate, Pickup, ServiceZone, Slot, SocietyDrive } from './types';
+import type { AddressInput, AssignedCollector, PayoutMode, CollectorHomeMe, CollectorIdentity, DifferentReason, HouseholdMe, HouseholdRate, Pickup, ServiceZone, Slot, SocietyDrive } from './types';
 import type { CollectorAction, HouseholdAction } from './rules';
 
 export interface Booking {
@@ -30,6 +30,9 @@ export interface HomeApi {
   me(): Promise<HouseholdMe | null>;
   rateList(): Promise<HouseholdRate[]>;
   setup(p: HouseholdSetup): Promise<void>;
+  updateProfile(p: { displayName?: string; materials?: string[]; payoutMode?: PayoutMode; upiId?: string | null }): Promise<void>;
+  saveAddress(id: string | null, a: AddressInput): Promise<string>;
+  removeAddress(id: string): Promise<void>;
   setKabadiwala(ref: string | null): Promise<void>;
   drives(pincode: string): Promise<SocietyDrive[]>;
   availableSlots(addressId?: string | null): Promise<Slot[]>;
@@ -58,6 +61,8 @@ export interface HomeApi {
   respond(id: string, accept: boolean, reason: string | null): Promise<string>;
   collectorAction(id: string, action: CollectorAction, payload?: Record<string, unknown>): Promise<string>;
   householdPhone(id: string): Promise<string>;
+  /** How the household at this stop likes to be paid; the UPI ID only once the collector is on the way. */
+  stopPayment(id: string): Promise<{ payoutMode: PayoutMode; upiId: string | null }>;
   createInvite(): Promise<{ token: string; expiresAt: string }>;
 }
 
@@ -122,7 +127,9 @@ export function supabaseHomeApi(sb: SupabaseClient): HomeApi {
       try {
         const r = await rpc<Row>(sb, 'household_me');
         return { id: s(r.id), displayName: s(r.display_name), repeatReminderDays: nn(r.repeat_reminder_days), materials: (r.materials as string[]) ?? [],
-          addresses: ((r.addresses as Row[]) ?? []).map((a) => ({ id: s(a.id), label: s(a.label), address: s(a.address), pincode: s(a.pincode), locality: s(a.locality), pin: pin(a.pin) })),
+          payoutMode: (ns(r.payout_mode) ?? 'either') as PayoutMode, upiId: ns(r.upi_id),
+          addresses: ((r.addresses as Row[]) ?? []).map((a) => ({ id: s(a.id), label: s(a.label), address: s(a.address), pincode: s(a.pincode), locality: s(a.locality),
+            pin: pin(a.pin), busy: !!a.busy })),
           myKabadiwala: toIdentity(r.my_kabadiwala), keptCollector: toIdentity(r.kept_collector) };
       } catch (e) {
         if ((e as { code?: string }).code === 'P0002') return null;
@@ -133,6 +140,17 @@ export function supabaseHomeApi(sb: SupabaseClient): HomeApi {
       await rpc(sb, 'household_setup', { p_payload: { display_name: p.displayName, address: p.address, pincode: p.pincode, locality: p.locality,
         lat: p.pin?.lat ?? null, lng: p.pin?.lng ?? null, ...(p.materials ? { materials: p.materials } : {}) } });
     },
+    updateProfile: async (p) => {
+      const payload: Row = {};
+      if (p.displayName !== undefined) payload.display_name = p.displayName;
+      if (p.materials !== undefined) payload.materials = p.materials;
+      if (p.payoutMode !== undefined) payload.payout_mode = p.payoutMode;
+      if (p.upiId !== undefined) payload.upi_id = p.upiId;
+      await rpc(sb, 'household_update_profile', { p_payload: payload });
+    },
+    saveAddress: (id, a) => rpc<string>(sb, 'household_save_address', { p_id: id, p_payload: { label: a.label ?? null, address: a.address, pincode: a.pincode,
+      locality: a.locality, lat: a.pin?.lat ?? null, lng: a.pin?.lng ?? null } }),
+    removeAddress: async (id) => { await rpc(sb, 'household_remove_address', { p_id: id }); },
     setKabadiwala: async (ref) => { await rpc(sb, 'set_my_kabadiwala', { p_ref: ref }); },
     async drives(pincode) {
       return ((await rpc<Row[]>(sb, 'list_society_drives', { p_pincode: pincode })) ?? []).map((d) => ({ id: s(d.id), societyName: s(d.society_name),
@@ -180,6 +198,10 @@ export function supabaseHomeApi(sb: SupabaseClient): HomeApi {
     respond: (id, accept, reason) => rpc<string>(sb, 'collector_respond', { p_id: id, p_accept: accept, p_reason: reason }),
     collectorAction: (id, action, payload = {}) => rpc<string>(sb, 'collector_pickup_action', { p_id: id, p_action: action, p_payload: payload }),
     householdPhone: (id) => rpc<string>(sb, 'stop_household_phone', { p_id: id }),
+    async stopPayment(id) {
+      const r = await rpc<Row>(sb, 'stop_payment_details', { p_id: id });
+      return { payoutMode: (ns(r.payout_mode) ?? 'either') as PayoutMode, upiId: ns(r.upi_id) };
+    },
     async createInvite() {
       const r = await rpc<Row>(sb, 'create_invite');
       return { token: s(r.token), expiresAt: s(r.expires_at) };
