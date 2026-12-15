@@ -6,7 +6,7 @@ import { z } from 'zod';
 import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components/ui';
 import { normaliseIndianMobile } from '@/lib/format';
-import { AuthError, getAuthService } from '@/features/auth/authService';
+import { authErrorText, getAuthService } from '@/features/auth/authService';
 
 const schema = z.object({
   phone: z.string().refine((v) => normaliseIndianMobile(v) !== null, { message: 'auth.invalidPhone' }),
@@ -26,7 +26,7 @@ export default function PhoneScreen() {
       await getAuthService().sendOtp(e164);
       router.push({ pathname: '/onboarding/otp', params: { phone: e164 } });
     } catch (e) {
-      setServerError(e instanceof AuthError && e.code === 'invalid_otp' ? t('auth.invalidOtp') : t('auth.networkError'));
+      setServerError(authErrorText(t, e));
     }
   });
 

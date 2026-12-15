@@ -69,3 +69,14 @@ export function getAuthService(): AuthService {
   else throw new AuthError('not_configured', 'Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY');
   return instance;
 }
+
+/**
+ * The message shown under the phone or code field. Supabase's own reason is added in brackets so a
+ * misconfigured project (provider off, test number not saved, keys missing) can be told apart from a
+ * real network failure. Supabase's messages never contain the phone number.
+ */
+export function authErrorText(t: (key: 'auth.invalidOtp' | 'auth.networkError') => string, e: unknown): string {
+  const base = e instanceof AuthError && e.code === 'invalid_otp' ? t('auth.invalidOtp') : t('auth.networkError');
+  const detail = e instanceof AuthError ? (e.message !== e.code ? e.message : '') : e instanceof Error ? e.message : '';
+  return detail ? `${base} (${detail})` : base;
+}

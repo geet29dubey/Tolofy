@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components/ui';
-import { AuthError, getAuthService } from '@/features/auth/authService';
+import { authErrorText, getAuthService } from '@/features/auth/authService';
 import { useSessionStore } from '@/stores/session';
 
 const RESEND_SECONDS = 30;
@@ -32,7 +32,7 @@ export default function OtpScreen() {
       signIn(userId, phone);
       router.replace('/onboarding/privacy');
     } catch (e) {
-      setError(e instanceof AuthError && e.code === 'invalid_otp' ? t('auth.invalidOtp') : t('auth.networkError'));
+      setError(authErrorText(t, e));
     } finally {
       setBusy(false);
     }
@@ -42,8 +42,8 @@ export default function OtpScreen() {
     setWait(RESEND_SECONDS);
     try {
       await auth.sendOtp(phone);
-    } catch {
-      setError(t('auth.networkError'));
+    } catch (e) {
+      setError(authErrorText(t, e));
     }
   };
 
