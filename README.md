@@ -155,6 +155,10 @@ Hold the mic and say the entry the way you would to a helper: *"Ramesh se 38 kil
 - The draft is shown on an editable confirmation card. Nothing is saved until the user taps **Yes, save**, and Save stays disabled while a field is missing. "Type instead" works when there is no mic or permission.
 - Voice needs a development build (`npx expo run:android`); it is not in Expo Go.
 
+## Signing in again
+
+After the OTP, `restoreAccount()` (`src/api/onboarding.ts`) calls `public.my_account()` and brings back what that number already set up: business name, pincode, area, roles, materials, plan modules, consents, and whether it has a household account. A returning person goes straight to their home screen; someone with both a business and a household account still picks one. Anything already filled in on the device is kept. Past hisaab entries are not downloaded to a new device yet.
+
 ## How offline sync works
 
 1. Every write (customer, ledger entry, payment) goes into on-device SQLite **and** an `outbox` row in the same transaction. The entry's own UUID is its idempotency key.

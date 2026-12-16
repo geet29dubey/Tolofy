@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { getSupabase } from './supabase';
 import { useSessionStore, type Consents, type BusinessProfile } from '@/stores/session';
-import type { BusinessRole } from '@/features/access/roles';
+import type { BusinessRole, ModuleKey } from '@/features/access/roles';
 
 /**
  * Records consents. Each consent is its own row with a timestamp and notice
@@ -70,4 +70,43 @@ export async function ensureServerOrg(): Promise<'ok' | 'created' | 'skipped'> {
   const r = await completeOnboarding(s.profile, s.roles, key);
   if (r) s.setOrgId(r.orgId);
   return 'created';
+}
+
+interface AccountRow {
+  consents: { privacy_notice_at: string | null; whatsapp_updates: boolean; marketing: boolean } | null;
+  business: { org_id: string; name: string; pincode: string; area: string; roles: BusinessRole[]; grade_codes: string[]; entitlements: ModuleKey[] } | null;
+  household: boolean;
+}
+
+/**
+ * After sign-in, brings back what this number already set up on the server (business name, pincode,
+ * area, roles, materials, consents, household account), so a returning person is not asked again.
+ * Anything already filled in on this device is kept. Returns what was found.
+ */
+export async function restoreAccount(): Promise<'business' | 'household' | 'both' | 'none' | 'skipped'> {
+  const sb = getSupabase();
+  if (!sb) return 'skipped';
+  const { data, error } = await sb.rpc('my_account');
+  if (error) throw error;
+  const a = data as AccountRow;
+  const s = useSessionStore.getState();
+  const patch: Partial<ReturnType<typeof useSessionStore.getState>> = {};
+
+  if (a.consents?.privacy_notice_at && !s.consents.privacyNoticeAcceptedAt) {
+    patch.consents = { privacyNoticeAcceptedAt: a.consents.privacy_notice_at, whatsappUpdates: a.consents.whatsapp_updates, marketing: a.consents.marketing };
+  }
+  const b = a.business;
+  if (b) {
+    patch.orgId = b.org_id;
+    if (s.roles.length === 0 && b.roles.length > 0) patch.roles = b.roles;
+    if (!s.profile) patch.profile = { name: b.name, pincode: b.pincode, area: b.area, materialIds: b.grade_codes };
+    patch.introSeen = true;
+  }
+  if (a.household) patch.householdReady = true;
+  const found = b && a.household ? 'both' : b ? 'business' : a.household ? 'household' : 'none';
+  // With only one kind of account there is nothing to choose; with both, the account screen still asks.
+  if (!s.accountType && (found === 'business' || found === 'household')) patch.accountType = found;
+  useSessionStore.setState(patch);
+  if (b) s.setEntitlements(b.entitlements);
+  return found;
 }

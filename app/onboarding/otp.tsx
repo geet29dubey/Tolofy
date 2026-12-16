@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components/ui';
+import { restoreAccount } from '@/api/onboarding';
 import { authErrorText, getAuthService } from '@/features/auth/authService';
-import { useSessionStore } from '@/stores/session';
+import { config } from '@/lib/config';
+import { stepRoute } from '@/features/onboarding/routes';
+import { nextOnboardingStep, useSessionStore } from '@/stores/session';
+import { useSettingsStore } from '@/stores/settings';
 
 const RESEND_SECONDS = 30;
 
@@ -30,7 +34,14 @@ export default function OtpScreen() {
     try {
       const { userId } = await auth.verifyOtp(phone, code);
       signIn(userId, phone);
-      router.replace('/onboarding/privacy');
+      // A number used before: bring back its business or home details instead of asking again.
+      try {
+        await restoreAccount();
+      } catch (e) {
+        if (__DEV__) console.warn('[otp] could not restore the account; continuing with setup', e);
+      }
+      const next = nextOnboardingStep({ ...useSessionStore.getState(), language: useSettingsStore.getState().language, featureHome: config.FEATURE_HOME });
+      router.replace(stepRoute[next] as Href);
     } catch (e) {
       setError(authErrorText(t, e));
     } finally {
