@@ -52,7 +52,19 @@ cd backend && .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000
 
   Until a template is approved, that message goes by push and in-app only. The same 5-minute dispatch call also runs the assignment sweep (unconfirmed replacements, automatic no-shows, reminders, waitlist).
 
-### Tolofy Home: zones, slots and collectors (SQL, by Tolofy staff)
+### Tolofy staff tools (in the app)
+
+Staff manage everything below from the app: **Settings → Tolofy staff tools** (shown only to staff). It has ID checks (photos, a checklist, approve or reject with a reason), areas and pickup times (create and edit areas, add times on several weekdays at once, switch times or areas off), **Why no pickup times?** (enter a pincode; it lists every missing condition in plain words: no area, no times, no collector serving it, ID not approved, household pickups switched off, all full) and the staff list (add by mobile number, remove).
+
+Add the first staff member once with SQL (the number must have signed in to Tolofy once); after that, add others in the app:
+
+```sql
+insert into public.staff_members (user_id, note) select id, 'founder' from public.users where phone = '+91XXXXXXXXXX';
+```
+
+Every staff function checks `public.staff_members` on the server, so hiding the button is not the protection.
+
+### Tolofy Home: zones, slots and collectors (SQL alternative)
 
 ```sql
 insert into public.service_zones (name, city, pincodes) values ('Shahdara', 'Delhi', array['110032','110092','110093']) returning id;

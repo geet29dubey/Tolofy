@@ -1010,4 +1010,78 @@ export const hi: Resources = {
     title: 'बन रहा है',
     body: 'यह स्क्रीन अगले चरण में आएगी।',
   },
+  admin: {
+    title: 'Tolofy स्टाफ़', // i18n-review
+    open: 'Tolofy स्टाफ़ टूल', // i18n-review
+    notStaff: 'इसे सिर्फ़ Tolofy स्टाफ़ खोल सकता है।', // i18n-review
+    ids: 'ID जाँच', // i18n-review
+    idsCount: '{{n}} बाकी', // i18n-review
+    areas: 'इलाके और पिकअप समय', // i18n-review
+    coverage: 'पिकअप समय क्यों नहीं दिख रहे?', // i18n-review
+    staff: 'स्टाफ़', // i18n-review
+    noPending: 'कोई ID बाकी नहीं।', // i18n-review
+    sentBy: '{{name}} · {{phone}}', // i18n-review
+    place: '{{area}} · {{pincode}}', // i18n-review
+    sentAt: '{{date}} को भेजी', // i18n-review
+    rejectedBefore: 'पहले {{n}} बार नामंज़ूर', // i18n-review
+    front: 'आगे', // i18n-review
+    back: 'पीछे', // i18n-review
+    openPhoto: 'पूरी फ़ोटो खोलें', // i18n-review
+    photoMissing: 'फ़ोटो नहीं खुल पाई।', // i18n-review
+    checklist: 'जाँचें: नाम व्यक्ति से मिलता है, फ़ोटो साफ़ है और ID की मियाद बाकी है। आधार मास्क्ड होना चाहिए: पूरा आधार नामंज़ूर करें।', // i18n-review
+    approve: 'मंज़ूर करें', // i18n-review
+    reject: 'नामंज़ूर करें', // i18n-review
+    rejectReason: 'कारण (कलेक्टर को दिखेगा)', // i18n-review
+    rejectSend: 'इस कारण से नामंज़ूर करें', // i18n-review
+    recent: 'हाल में जाँची गईं', // i18n-review
+    status: { approved: 'मंज़ूर', rejected: 'नामंज़ूर' }, // i18n-review
+    newArea: 'नया इलाका', // i18n-review
+    areaName: 'इलाके का नाम', // i18n-review
+    city: 'शहर', // i18n-review
+    pincodes: 'पिनकोड (कॉमा से अलग)', // i18n-review
+    saveArea: 'इलाका सेव करें', // i18n-review
+    on: 'चालू', // i18n-review
+    off: 'बंद', // i18n-review
+    edit: 'बदलें', // i18n-review
+    cancel: 'रद्द करें', // i18n-review
+    collectorsInArea: '{{n}} कलेक्टरों ने यह इलाका चुना', // i18n-review
+    noTimes: 'अभी कोई पिकअप समय नहीं।', // i18n-review
+    addTimes: 'पिकअप समय जोड़ें', // i18n-review
+    days: 'दिन', // i18n-review
+    from: 'से (HH:MM)', // i18n-review
+    to: 'तक (HH:MM)', // i18n-review
+    capacity: 'हर समय में कितने स्टॉप (सभी कलेक्टर मिलाकर)', // i18n-review
+    saveTimes: 'समय सेव करें', // i18n-review
+    timesSaved: '{{n}} समय सेव हुए', // i18n-review
+    turnOff: 'बंद करें', // i18n-review
+    turnOn: 'चालू करें', // i18n-review
+    weekdays: { '1': 'सोम', '2': 'मंगल', '3': 'बुध', '4': 'गुरु', '5': 'शुक्र', '6': 'शनि', '7': 'रवि' }, // i18n-review
+    pincode: 'पिनकोड', // i18n-review
+    check: 'जाँचें', // i18n-review
+    allGood: '{{pincode}} के घर पिकअप बुक कर सकते हैं।', // i18n-review
+    problems: {
+      no_area: 'यह पिनकोड किसी इलाके में नहीं है। "इलाके और पिकअप समय" में इसे किसी इलाके में जोड़ें।', // i18n-review
+      no_times: 'इलाके में कोई पिकअप समय चालू नहीं है। समय जोड़ें।', // i18n-review
+      no_times_soon: 'अगले 7 दिनों में कोई पिकअप समय नहीं है।', // i18n-review
+      no_collectors: 'किसी कलेक्टर ने यह पिनकोड या इलाका नहीं चुना।', // i18n-review
+      none_serving: 'कलेक्टर यहाँ से जुड़े हैं, पर किसी ने होम पिकअप में यह पिनकोड या इलाका नहीं जोड़ा।', // i18n-review
+      none_verified: 'यहाँ किसी कलेक्टर की ID मंज़ूर नहीं है। ID जाँच देखें।', // i18n-review
+      none_accepting: 'यहाँ किसी कलेक्टर ने "मैं घरों से पिकअप लेता हूँ" चालू नहीं किया।', // i18n-review
+      no_eligible: 'आने वाले किसी भी समय को कोई कलेक्टर नहीं ले सकता (भरा है या योग्य नहीं)।', // i18n-review
+    },
+    areasFound: 'इस पिनकोड वाले इलाके', // i18n-review
+    upcoming: 'अगले 7 दिनों के पिकअप समय', // i18n-review
+    eligible: '{{n}} कलेक्टर ले सकते हैं', // i18n-review
+    booked: '{{capacity}} में से {{taken}} बुक', // i18n-review
+    collectors: 'इस पिनकोड से जुड़े कलेक्टर', // i18n-review
+    cond: { accepts: 'घरों से पिकअप लेते हैं', verified: 'ID मंज़ूर', idPending: 'ID जाँच के लिए बाकी', serves: 'यह पिनकोड या इलाका लेते हैं' }, // i18n-review
+    none: 'कोई नहीं।', // i18n-review
+    addStaff: 'मोबाइल नंबर से स्टाफ़ जोड़ें', // i18n-review
+    addStaffNote: 'उन्होंने कम से कम एक बार Tolofy में साइन इन किया हो।', // i18n-review
+    phone: 'मोबाइल नंबर', // i18n-review
+    note: 'नोट (ज़रूरी नहीं)', // i18n-review
+    add: 'जोड़ें', // i18n-review
+    remove: 'हटाएँ', // i18n-review
+    you: '(आप)', // i18n-review
+  },
 };

@@ -8,6 +8,7 @@ import { syncNotificationPrefs } from '@/features/notifications/push';
 import { saveConsents } from '@/api/onboarding';
 import { getSupabase } from '@/api/supabase';
 import { getAuthService } from '@/features/auth/authService';
+import { useIsStaff } from '@/features/admin/api';
 import { getLocalDb } from '@/db';
 import { loadSampleData } from '@/db/sample';
 import { LEDGER_KEY } from '@/features/ledger/hooks';
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const { themeMode, setThemeMode, quietHours, setQuietHours, pushEnabled, setPushEnabled } = useSettingsStore();
   const { consents, setConsents, signOut, accountType } = useSessionStore();
   const qc = useQueryClient();
+  const staff = useIsStaff();
 
   const loadSample = async () => {
     const { repo } = await getLocalDb();
@@ -127,6 +129,9 @@ export default function SettingsScreen() {
         ) : null}
         <AppText variant="secondary">{t('notifications.whatsappNote')}</AppText>
       </Card>
+      {staff.data ? (
+        <Button icon="shield-checkmark-outline" label={t('admin.open')} onPress={() => router.push('/admin')} testID="open-admin" />
+      ) : null}
       <Button variant="secondary" icon="notifications-outline" label={t('settings.notifications')} onPress={() => router.push('/notifications')} testID="open-notifications" />
       <Button variant="secondary" icon="download" label={t('settings.export')} onPress={() => router.push('/export')} testID="open-export" />
       <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={requestDeletion} testID="request-delete" />

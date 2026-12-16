@@ -216,6 +216,7 @@ Off by default in two places: the app (`EXPO_PUBLIC_FEATURE_HOME=false`) and the
 - **Invites:** a collector shares a one-time link (`/join/c/<token>`, 30 days) on WhatsApp; the household who opens it gets them as preferred collector (a bonus, never a guarantee).
 - **Visit:** 4-digit code (5 tries) once on the way → weigh each item → collector records cash/UPI payment → the household confirms, which completes the pickup and issues a receipt. Then rating, repeat reminder, incident reporting.
 - The collector adds a completed pickup to their offline hisaab with one tap.
+- **Staff tools** (`/admin`, Settings → *Tolofy staff tools*, staff only, needs the server): ID review, areas and pickup times, a per-pincode *Why no pickup times?* check, and the staff list. First staff member: see `docs/RELEASE.md`.
 
 ## Notifications
 
