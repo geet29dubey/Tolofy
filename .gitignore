@@ -23,3 +23,6 @@ dist-off/
 test-results/
 playwright-report/
 blob-report/
+
+# Local test sheets (kept off the repo)
+Tolofy_Test_Cases.xlsx
