@@ -5,6 +5,7 @@ import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components
 import { restoreAccount } from '@/api/onboarding';
 import { authErrorText, getAuthService } from '@/features/auth/authService';
 import { config } from '@/lib/config';
+import { notify } from '@/lib/dialog';
 import { stepRoute } from '@/features/onboarding/routes';
 import { nextOnboardingStep, useSessionStore } from '@/stores/session';
 import { useSettingsStore } from '@/stores/settings';
@@ -38,7 +39,7 @@ export default function OtpScreen() {
       try {
         await restoreAccount();
       } catch (e) {
-        if (__DEV__) console.warn('[otp] could not restore the account; continuing with setup', e);
+        notify(t('account.restoreFailed', { reason: e instanceof Error ? e.message : String(e) }));
       }
       const next = nextOnboardingStep({ ...useSessionStore.getState(), language: useSettingsStore.getState().language, featureHome: config.FEATURE_HOME });
       router.replace(stepRoute[next] as Href);

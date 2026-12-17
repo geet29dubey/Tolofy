@@ -748,6 +748,7 @@ export const en = {
     },
   },
   account: {
+    restoreFailed: 'Could not load your saved details ({{reason}}). You can continue setup.',
     title: 'How will you use Tolofy?',
     household: 'For my home',
     householdDesc: 'Sell scrap from home to a collector you choose. Free, no booking fee.',

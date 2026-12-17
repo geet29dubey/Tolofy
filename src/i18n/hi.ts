@@ -753,6 +753,7 @@ export const hi: Resources = {
     },
   },
   account: {
+    restoreFailed: 'आपकी सेव की गई जानकारी नहीं मिल पाई ({{reason}})। आप सेटअप जारी रख सकते हैं।', // i18n-review
     title: 'आप Tolofy का इस्तेमाल कैसे करेंगे?',
     household: 'अपने घर के लिए',
     householdDesc: 'घर का कबाड़ अपने चुने कलेक्टर को बेचें। मुफ़्त, कोई बुकिंग फ़ीस नहीं।',
