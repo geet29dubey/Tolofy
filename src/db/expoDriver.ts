@@ -15,5 +15,6 @@ export async function openExpoDriver(name = 'tolofy.db'): Promise<SqlDriver> {
     // Exclusive transactions keep other queries out mid-write on Android/iOS; web only offers the plain form.
     transaction: (fn) =>
       Platform.OS === 'web' ? db.withTransactionAsync(async () => fn()) : db.withExclusiveTransactionAsync(async () => fn()),
+    close: () => db.closeAsync(),
   };
 }

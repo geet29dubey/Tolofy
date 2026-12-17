@@ -159,6 +159,10 @@ Hold the mic and say the entry the way you would to a helper: *"Ramesh se 38 kil
 
 After the OTP, `restoreAccount()` (`src/api/onboarding.ts`) calls `public.my_account()` and brings back what that number already set up: business name, pincode, area, roles, materials, plan modules, consents, and whether it has a household account. A returning person goes straight to their home screen; someone with both a business and a household account still picks one. Anything already filled in on the device is kept. Then, once per sign-in, the sync step calls `public.my_ledger_download()` and adds the business's customers, hisaab entries (every corrected version), payments and storefront that the device does not have (`LedgerRepo.importDownload`); local rows and unsent changes always win. Settings has *Download my records from Tolofy* to run it again. Customers are removed in the app (*Remove customer* on the customer screen; `public.remove_customer`, a soft delete); the download also hides customers removed on another phone or deleted on the server. Don't delete rows in the Supabase table editor: the phone keeps its own copy until the next download. Only records that reached the server come back: anything still *Queued* when signing out is lost, which is why sign-out warns first.
 
+## Web: one tab at a time
+
+On the web the hisaab lives in SQLite inside the browser's private file storage, which only one tab can hold. `src/db/tabLock.ts` uses a Web Lock: the first tab owns the records; any other tab shows *Tolofy is open in another tab* with *Use Tolofy here*, which takes over (the old tab reloads and shows the notice). Public pages such as receipt links never open the database, so they work in any tab.
+
 ## How offline sync works
 
 1. Every write (customer, ledger entry, payment) goes into on-device SQLite **and** an `outbox` row in the same transaction. The entry's own UUID is its idempotency key.

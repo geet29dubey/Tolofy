@@ -1095,4 +1095,9 @@ export const hi: Resources = {
     remove: 'हटाएँ', // i18n-review
     you: '(आप)', // i18n-review
   },
+  tabBusy: {
+    title: 'Tolofy दूसरे टैब में खुला है', // i18n-review
+    body: 'आपका हिसाब एक समय में सिर्फ़ एक टैब या विंडो में खुल सकता है। दूसरा बंद करें, या यहीं Tolofy इस्तेमाल करें।', // i18n-review
+    useHere: 'यहीं Tolofy इस्तेमाल करें', // i18n-review
+  },
 };

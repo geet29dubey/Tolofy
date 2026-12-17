@@ -8,4 +8,6 @@ export interface SqlDriver {
   get<T>(sql: string, params?: SqlValue[]): Promise<T | null>;
   /** Runs fn atomically. Nested calls are not supported. */
   transaction(fn: () => Promise<void>): Promise<void>;
+  /** Releases the database (web: lets another tab open it). */
+  close?(): Promise<void>;
 }

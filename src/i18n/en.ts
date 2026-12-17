@@ -1084,6 +1084,11 @@ export const en = {
     remove: 'Remove',
     you: '(you)',
   },
+  tabBusy: {
+    title: 'Tolofy is open in another tab',
+    body: 'Your hisaab can be open in only one tab or window at a time. Close the other one, or use Tolofy here instead.',
+    useHere: 'Use Tolofy here',
+  },
 } as const;
 
 type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };

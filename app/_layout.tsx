@@ -8,6 +8,7 @@ import { useFonts } from 'expo-font';
 import { Outfit_600SemiBold, Outfit_700Bold } from '@expo-google-fonts/outfit';
 import { DMSans_400Regular, DMSans_500Medium } from '@expo-google-fonts/dm-sans';
 import { Hind_500Medium, Hind_600SemiBold } from '@expo-google-fonts/hind';
+import { TabBusyNotice } from '@/components/TabBusyNotice';
 import i18n from '@/i18n';
 import { useSettingsStore } from '@/stores/settings';
 import { useSessionStore } from '@/stores/session';
@@ -65,6 +66,7 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <StatusBar style={palette.mode === 'dark' ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: palette.background } }} />
+        <TabBusyNotice />
       </QueryClientProvider>
     </SafeAreaProvider>
   );
