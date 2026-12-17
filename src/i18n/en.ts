@@ -1008,6 +1008,9 @@ export const en = {
     body: 'This screen arrives in the next phase.',
   },
   admin: {
+    backToApp: 'Back to the app',
+    setUpAccount: 'Set up my business or home account',
+    settings: 'Settings and sign out',
     title: 'Tolofy staff',
     open: 'Tolofy staff tools',
     notStaff: 'Only Tolofy staff can open this.',

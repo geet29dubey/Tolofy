@@ -3,6 +3,7 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppText, BilingualLabel, Button, Screen, TextField } from '@/components/ui';
 import { restoreAccount } from '@/api/onboarding';
+import { adminApi } from '@/features/admin/api';
 import { authErrorText, getAuthService } from '@/features/auth/authService';
 import { config } from '@/lib/config';
 import { notify } from '@/lib/dialog';
@@ -42,6 +43,11 @@ export default function OtpScreen() {
         notify(t('account.restoreFailed', { reason: e instanceof Error ? e.message : String(e) }));
       }
       const next = nextOnboardingStep({ ...useSessionStore.getState(), language: useSettingsStore.getState().language, featureHome: config.FEATURE_HOME });
+      // Tolofy staff with no business or home account go straight to the staff tools; they can still set one up from there.
+      if (next !== 'done' && next !== 'householdDone' && (await adminApi.isStaff().catch(() => false))) {
+        router.replace('/admin');
+        return;
+      }
       router.replace(stepRoute[next] as Href);
     } catch (e) {
       setError(authErrorText(t, e));

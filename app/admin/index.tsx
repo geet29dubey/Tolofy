@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button, Card, TextField } from '@/components/ui';
 import { AdminGate, errText } from '@/features/admin/AdminGate';
 import { adminApi, useAdminMutation, useAdminStaff, useAdminVerifications } from '@/features/admin/api';
+import { useNextOnboardingRoute } from '@/features/onboarding/useOnboardingStep';
 import { formatIndianPhone } from '@/lib/format';
 import { useSessionStore } from '@/stores/session';
 import { space, useTheme } from '@/theme';
@@ -23,6 +24,7 @@ export default function AdminHome() {
 function Menu() {
   const { t } = useTranslation();
   const ids = useAdminVerifications();
+  const next = useNextOnboardingRoute();
   const n = ids.data?.pending.length ?? 0;
   return (
     <>
@@ -30,6 +32,12 @@ function Menu() {
         onPress={() => router.push('/admin/ids')} testID="admin-open-ids" />
       <Button variant="secondary" icon="map-outline" label={t('admin.areas')} onPress={() => router.push('/admin/areas')} testID="admin-open-areas" />
       <Button variant="secondary" icon="help-circle-outline" label={t('admin.coverage')} onPress={() => router.push('/admin/coverage')} testID="admin-open-coverage" />
+      {next === '/home' || next === '/household' ? (
+        <Button variant="secondary" icon="arrow-back" label={t('admin.backToApp')} onPress={() => router.replace(next as Href)} testID="admin-back-to-app" />
+      ) : (
+        <Button variant="secondary" icon="briefcase-outline" label={t('admin.setUpAccount')} onPress={() => router.replace(next as Href)} testID="admin-set-up-account" />
+      )}
+      <Button variant="secondary" icon="settings-outline" label={t('admin.settings')} onPress={() => router.push('/settings')} testID="admin-settings" />
     </>
   );
 }

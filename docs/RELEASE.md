@@ -62,7 +62,7 @@ Add the first staff member once with SQL (the number must have signed in to Tolo
 insert into public.staff_members (user_id, note) select id, 'founder' from public.users where phone = '+91XXXXXXXXXX';
 ```
 
-Every staff function checks `public.staff_members` on the server, so hiding the button is not the protection.
+Every staff function checks `public.staff_members` on the server, so hiding the button is not the protection. Staff sign in with their own mobile number and OTP like everyone else. A staff member with no business or home account goes straight to the staff tools after signing in (and when reopening the app); the staff menu has *Set up my business or home account* if they want one, and *Settings and sign out*.
 
 ### Tolofy Home: zones, slots and collectors (SQL alternative)
 

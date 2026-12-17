@@ -1019,6 +1019,9 @@ export const hi: Resources = {
     body: 'यह स्क्रीन अगले चरण में आएगी।',
   },
   admin: {
+    backToApp: 'ऐप पर वापस जाएँ', // i18n-review
+    setUpAccount: 'मेरा बिज़नेस या घर का खाता बनाएँ', // i18n-review
+    settings: 'सेटिंग्स और साइन आउट', // i18n-review
     title: 'Tolofy स्टाफ़', // i18n-review
     open: 'Tolofy स्टाफ़ टूल', // i18n-review
     notStaff: 'इसे सिर्फ़ Tolofy स्टाफ़ खोल सकता है।', // i18n-review
