@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AppText, Button, ChoiceRow, Screen, TextField } from '@/components/ui';
-import { useLedger, useUpsertCustomer } from '@/features/ledger/hooks';
+import { useLedger, useRemoveCustomer, useUpsertCustomer } from '@/features/ledger/hooks';
+import { confirmAsync } from '@/lib/dialog';
 import type { Customer } from '@/features/ledger/types';
 import { tDynamic } from '@/i18n/dynamic';
 import { normaliseIndianMobile } from '@/lib/format';
@@ -20,6 +21,21 @@ export default function EditCustomer() {
   const [notes, setNotes] = useState(existing?.notes ?? '');
   const [tried, setTried] = useState(false);
   const save = useUpsertCustomer();
+  const remove = useRemoveCustomer();
+
+  const onRemove = async () => {
+    if (!existing) return;
+    const ok = await confirmAsync({
+      title: t('customers.removeTitle', { name: existing.name }),
+      message: t('customers.removeBody'),
+      confirmLabel: t('customers.remove'),
+      cancelLabel: t('common.cancel'),
+      destructive: true,
+    });
+    if (!ok) return;
+    await remove.mutateAsync(existing.id);
+    router.back();
+  };
 
   const phoneOk = phone.trim() === '' || normaliseIndianMobile(phone) !== null;
   const nameOk = name.trim().length > 0;
@@ -40,6 +56,9 @@ export default function EditCustomer() {
       <ChoiceRow options={['supplier', 'buyer', 'both'] as const} value={kind} onChange={setKind} label={(k) => tDynamic(t, `customers.kinds.${k}`)} />
       <TextField label={t('customers.notes')} value={notes} onChangeText={setNotes} multiline />
       <AppText variant="secondary">{t('customers.private')}</AppText>
+      {existing ? (
+        <Button variant="danger" icon="trash-outline" label={t('customers.remove')} onPress={onRemove} loading={remove.isPending} testID="customer-remove" />
+      ) : null}
     </Screen>
   );
 }

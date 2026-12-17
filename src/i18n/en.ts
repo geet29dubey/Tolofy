@@ -283,6 +283,9 @@ export const en = {
     total: 'Total on hand',
   },
   customers: {
+    remove: 'Remove customer',
+    removeTitle: 'Remove {{name}}?',
+    removeBody: 'They will no longer appear in your list or when adding entries. Past entries and receipts stay as they are.',
     title: 'My customers',
     add: 'Add customer',
     edit: 'Edit customer',

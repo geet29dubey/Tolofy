@@ -15,6 +15,8 @@ import type {
 
 /** Shape returned by public.my_ledger_download(); ids are the ids this app gave the records. */
 export interface LedgerDownload {
+  /** Customer ids removed on the server (older servers leave this out). */
+  removed_customers?: string[];
   customers: { id: string; name: string; phone: string | null; kind: Customer['kind']; notes: string | null; created_at: string; updated_at: string }[];
   entries: {
     id: string; direction: LedgerEntry['direction']; customer_id: string | null; counterparty_name: string; counterparty_phone: string | null;
@@ -29,7 +31,7 @@ export interface LedgerDownload {
   } | null;
 }
 
-export type OutboxOp = 'upsert_customer' | 'sync_ledger_entry' | 'record_payment' | 'upsert_storefront';
+export type OutboxOp = 'upsert_customer' | 'remove_customer' | 'sync_ledger_entry' | 'record_payment' | 'upsert_storefront';
 
 export interface OutboxItem {
   seq: number;
@@ -170,7 +172,7 @@ export class LedgerRepo {
         `INSERT INTO customers (id, name, phone, kind, notes, sync_state, created_at, updated_at)
          VALUES (?,?,?,?,?, 'queued', ?, ?)
          ON CONFLICT(id) DO UPDATE SET name=excluded.name, phone=excluded.phone, kind=excluded.kind,
-           notes=excluded.notes, sync_state='queued', updated_at=excluded.updated_at`,
+           notes=excluded.notes, removed=0, sync_state='queued', updated_at=excluded.updated_at`,
         [id, input.name.trim(), input.phone, input.kind, input.notes ?? null, ts, ts],
       );
       await this.enqueue('upsert_customer', 'customers', id, {
@@ -180,9 +182,17 @@ export class LedgerRepo {
     return id;
   }
 
+  /** Hides a customer here and tells the server. Past entries keep their name and stay as they are. */
+  async removeCustomer(id: string): Promise<void> {
+    await this.db.transaction(async () => {
+      await this.db.run(`UPDATE customers SET removed = 1, sync_state = 'queued', updated_at = ? WHERE id = ?`, [this.iso(), id]);
+      await this.enqueue('remove_customer', 'customers', id, { client_id: id });
+    });
+  }
+
   async listCustomers(): Promise<Customer[]> {
     const rows = await this.db.all<{ id: string; name: string; phone: string | null; kind: Customer['kind']; notes: string | null; sync_state: SyncState; created_at: string }>(
-      `SELECT * FROM customers ORDER BY name COLLATE NOCASE`,
+      `SELECT * FROM customers WHERE removed = 0 ORDER BY name COLLATE NOCASE`,
     );
     return rows.map((r) => ({ id: r.id, name: r.name, phone: r.phone, kind: r.kind, notes: r.notes, syncState: r.sync_state, createdAt: r.created_at }));
   }
@@ -445,6 +455,20 @@ export class LedgerRepo {
           [p.id, p.entry_id, p.amount_paise, p.mode, p.ref, p.paid_at, p.created_at, p.entry_id],
         );
       }
+      // Customers removed elsewhere (another phone, or deleted on the server) disappear here too, unless this
+      // phone has unsent changes to them. A synced customer the server no longer has at all was deleted there.
+      const live = d.customers.map((c) => c.id);
+      for (const id of d.removed_customers ?? []) {
+        await this.db.run(`UPDATE customers SET removed = 1 WHERE id = ? AND sync_state = 'synced'`, [id]);
+      }
+      for (const id of live) {
+        await this.db.run(`UPDATE customers SET removed = 0 WHERE id = ? AND sync_state = 'synced'`, [id]); // brought back elsewhere
+      }
+      await this.db.run(
+        `UPDATE customers SET removed = 1 WHERE sync_state = 'synced' AND removed = 0
+           AND id NOT IN (${live.map(() => '?').join(',') || "''"})`,
+        live,
+      );
       const sf = d.storefront;
       if (sf) {
         await this.db.run(

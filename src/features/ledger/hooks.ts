@@ -166,6 +166,12 @@ export const useUpsertCustomer = () =>
     return repo.upsertCustomer(v);
   });
 
+export const useRemoveCustomer = () =>
+  useLedgerMutation(async (id: string) => {
+    const { repo } = await getLocalDb();
+    await repo.removeCustomer(id);
+  });
+
 export const useRetryFailed = () =>
   useLedgerMutation(async () => {
     const { repo } = await getLocalDb();

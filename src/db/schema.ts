@@ -94,6 +94,10 @@ const MIGRATIONS: string[] = [
   CREATE INDEX IF NOT EXISTS payments_entry_idx ON payments (entry_id);
   CREATE INDEX IF NOT EXISTS outbox_record_idx ON outbox (record_id, status);
   `,
+  `
+  -- Customers removed in the app or on the server: hidden from lists, kept for past entries.
+  ALTER TABLE customers ADD COLUMN removed INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export async function migrate(db: SqlDriver): Promise<void> {

@@ -66,4 +66,28 @@ describe('importDownload (records come back after signing in again)', () => {
     await repo.importDownload({ ...download, customers: [] });
     expect((await repo.listEntries())[0]?.customerId).toBeNull();
   });
+
+  it('drops customers removed on another phone or deleted on the server, but not ones with unsent changes', async () => {
+    const repo = await freshRepo();
+    await repo.importDownload(download);
+    await repo.upsertCustomer({ name: 'New here', phone: null, kind: 'both' }); // not on the server yet
+    await repo.importDownload({ ...download, customers: [], removed_customers: [] }); // Salim deleted on the server
+    expect((await repo.listCustomers()).map((c) => c.name)).toEqual(['New here']);
+    expect((await repo.listEntries())[0]?.counterpartyName).toBe('Salim'); // past entries untouched
+    await repo.importDownload(download); // saved again elsewhere: comes back
+    expect((await repo.listCustomers()).map((c) => c.name).sort()).toEqual(['New here', 'Salim']);
+  });
+
+  it('removing a customer hides them and tells the server', async () => {
+    const repo = await freshRepo();
+    await repo.importDownload(download);
+    await repo.removeCustomer(C1);
+    expect(await repo.listCustomers()).toHaveLength(0);
+    const [item] = await repo.pendingOutbox();
+    expect(item).toMatchObject({ op: 'remove_customer', recordId: C1 });
+    expect(JSON.parse(item?.payload ?? '{}')).toEqual({ client_id: C1 });
+    // A download before that reaches the server does not bring them back.
+    await repo.importDownload(download);
+    expect(await repo.listCustomers()).toHaveLength(0);
+  });
 });

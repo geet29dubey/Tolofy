@@ -287,6 +287,9 @@ export const hi: Resources = {
     total: 'कुल मौजूद',
   },
   customers: {
+    remove: 'ग्राहक हटाएँ', // i18n-review
+    removeTitle: '{{name}} को हटाएँ?', // i18n-review
+    removeBody: 'वे आपकी सूची में और नई एंट्री में नहीं दिखेंगे। पुरानी एंट्री और रसीदें वैसी ही रहेंगी।', // i18n-review
     title: 'मेरे ग्राहक',
     add: 'ग्राहक जोड़ें',
     edit: 'ग्राहक बदलें',
