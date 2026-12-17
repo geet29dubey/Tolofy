@@ -52,3 +52,10 @@ describe('restoreAccount', () => {
     expect(useSessionStore.getState().profile?.name).toBe('Local name');
   });
 });
+
+describe('restoreAccount errors', () => {
+  it('turns a Supabase error into a readable message', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'Could not find the function public.my_account', code: 'PGRST202' } });
+    await expect(restoreAccount()).rejects.toThrow('Could not find the function public.my_account [PGRST202]');
+  });
+});

@@ -87,7 +87,8 @@ export async function restoreAccount(): Promise<'business' | 'household' | 'both
   const sb = getSupabase();
   if (!sb) return 'skipped';
   const { data, error } = await sb.rpc('my_account');
-  if (error) throw error;
+  // Supabase returns a plain object, not an Error: turn it into one so its message can be shown.
+  if (error) throw Object.assign(new Error(error.code ? `${error.message} [${error.code}]` : error.message), { code: error.code });
   const a = data as AccountRow;
   const s = useSessionStore.getState();
   const patch: Partial<ReturnType<typeof useSessionStore.getState>> = {};
