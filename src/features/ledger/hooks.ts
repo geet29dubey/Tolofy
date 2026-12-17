@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ensureServerOrg } from '@/api/onboarding';
 import { getLocalDb } from '@/db';
 import { downloadLedger } from '@/db/download';
+import i18n from '@/i18n';
+import { notify } from '@/lib/dialog';
 import { useSessionStore } from '@/stores/session';
 import type { NewEntryInput } from '@/db/repo';
 import { computeDues, summariseDues } from '@/features/dues/compute';
@@ -17,9 +19,10 @@ export const LEDGER_KEY = ['ledger'] as const;
 
 /** The signed-in user whose records were already downloaded in this app session. */
 let downloadedFor: string | null = null;
+let downloadWarnedFor: string | null = null;
 // Signing out clears this device, so the next sign-in (even the same number) downloads again.
 useSessionStore.subscribe((st) => {
-  if (!st.userId) downloadedFor = null;
+  if (!st.userId) downloadedFor = downloadWarnedFor = null;
 });
 
 /** Settings: download again on demand (adds only what this device is missing). */
@@ -100,7 +103,11 @@ export function useSyncNow() {
           await downloadLedger(repo);
           downloadedFor = userId;
         } catch (e) {
-          if (__DEV__) console.warn('[sync] could not download records', e);
+          // Say why once per session, so missing records never go unexplained; it is tried again next time.
+          if (downloadWarnedFor !== userId) {
+            downloadWarnedFor = userId;
+            notify(i18n.t('settings.downloadFailed', { reason: e instanceof Error ? e.message : String(e) }));
+          }
         }
       }
     }

@@ -26,6 +26,13 @@ select public.record_payment('17000000-0000-0000-0000-0000000000a1',
 select public.upsert_storefront(gen_random_uuid(), '{"slug":"khan-kabadi-x1","published":true,"display_name":"Khan Kabadi",
   "grade_codes":["gatta"],"zones":["Camp"],"pickup_days":[1],"show_rates":true,"rates":{"gatta":1100},"show_phone":false}');
 
+-- The other side confirms the receipt from the link (no login) before the collector signs in again.
+reset role;
+set role anon;
+select public.acknowledge_receipt('k170000000000000000000000000000001', 'confirmed', null);
+reset role;
+set role authenticated;
+select tests.as_user('e1700000-0000-0000-0000-000000000001');
 select public.my_ledger_download() as d \gset
 select tests.eq(jsonb_array_length(:'d'::jsonb -> 'customers'), 1, 'the customer comes back');
 select tests.eq(((:'d'::jsonb -> 'customers' -> 0 ->> 'id') = '17000000-0000-0000-0000-0000000000c1')::int, 1, 'with the id the phone gave it');
@@ -38,6 +45,7 @@ select tests.eq(((:'d'::jsonb -> 'entries' -> 0 -> 'deductions') @> '[{"kind":"w
   'deductions in the app''s units');
 select tests.eq(((:'d'::jsonb -> 'entries' -> 0 ->> 'receipt_token') = 'k170000000000000000000000000000001:v1')::int, 1, 'the old version keeps a renamed receipt link');
 select tests.eq(((:'d'::jsonb -> 'entries' -> 1 ->> 'receipt_token') = 'k170000000000000000000000000000001')::int, 1, 'the latest version has the receipt link');
+select tests.eq(((:'d'::jsonb -> 'entries' -> 1 ->> 'receipt_status') = 'confirmed')::int, 1, 'and shows it was confirmed by the other side');
 select tests.eq(((:'d'::jsonb -> 'entries' -> 1 ->> 'supersedes_id') = '17000000-0000-0000-0000-0000000000e1')::int, 1, 'the correction points at the old version');
 select tests.eq(((:'d'::jsonb -> 'entries' -> 1 ->> 'customer_id') = '17000000-0000-0000-0000-0000000000c1')::int, 1, 'entries keep their customer');
 select tests.eq(jsonb_array_length(:'d'::jsonb -> 'payments'), 1, 'the payment comes back');
