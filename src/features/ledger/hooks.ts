@@ -4,6 +4,8 @@ import NetInfo from '@react-native-community/netinfo';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ensureServerOrg } from '@/api/onboarding';
 import { getLocalDb } from '@/db';
+import { downloadLedger } from '@/db/download';
+import { useSessionStore } from '@/stores/session';
 import type { NewEntryInput } from '@/db/repo';
 import { computeDues, summariseDues } from '@/features/dues/compute';
 import { stockByGrade } from '@/features/stock/compute';
@@ -12,6 +14,29 @@ import { todaySummary } from './today';
 import type { Customer, LedgerEntry, Payment } from './types';
 
 export const LEDGER_KEY = ['ledger'] as const;
+
+/** The signed-in user whose records were already downloaded in this app session. */
+let downloadedFor: string | null = null;
+// Signing out clears this device, so the next sign-in (even the same number) downloads again.
+useSessionStore.subscribe((st) => {
+  if (!st.userId) downloadedFor = null;
+});
+
+/** Settings: download again on demand (adds only what this device is missing). */
+export function useDownloadLedger() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const { repo } = await getLocalDb();
+      await ensureServerOrg();
+      return downloadLedger(repo);
+    },
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: LEDGER_KEY });
+      await qc.invalidateQueries({ queryKey: ['storefront'] });
+    },
+  });
+}
 
 interface LedgerSnapshot {
   all: LedgerEntry[]; // every version
@@ -68,6 +93,16 @@ export function useSyncNow() {
       });
       // Items that failed earlier because the business was missing can now go through.
       if (org === 'created') await repo.retryFailed();
+      // Once per sign-in, bring back what this business already has on the server (signing out clears this device).
+      const userId = useSessionStore.getState().userId;
+      if (org === 'ok' && userId && downloadedFor !== userId) {
+        try {
+          await downloadLedger(repo);
+          downloadedFor = userId;
+        } catch (e) {
+          if (__DEV__) console.warn('[sync] could not download records', e);
+        }
+      }
     }
     const r = await sync.sync();
     // Refresh even when nothing was pushed: receipt confirmations may have been pulled.

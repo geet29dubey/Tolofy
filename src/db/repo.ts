@@ -13,6 +13,22 @@ import type {
   SyncState,
 } from '@/features/ledger/types';
 
+/** Shape returned by public.my_ledger_download(); ids are the ids this app gave the records. */
+export interface LedgerDownload {
+  customers: { id: string; name: string; phone: string | null; kind: Customer['kind']; notes: string | null; created_at: string; updated_at: string }[];
+  entries: {
+    id: string; direction: LedgerEntry['direction']; customer_id: string | null; counterparty_name: string; counterparty_phone: string | null;
+    grade_code: string; weight_tenths: number; rate_paise: number; deductions: LedgerEntry['deductions']; payment_mode: LedgerEntry['paymentMode'];
+    paid_paise: number; payment_ref: string | null; channel: LedgerEntry['channel']; occurred_at: string; due_date: string | null; notes: string | null;
+    version: number; supersedes_id: string | null; voided: boolean; receipt_token: string; receipt_status: ReceiptStatus; sample: boolean; created_at: string;
+  }[];
+  payments: { id: string; entry_id: string; amount_paise: number; mode: Payment['mode']; ref: string | null; paid_at: string; created_at: string }[];
+  storefront: {
+    id: string; slug: string; published: boolean; display_name: string; show_materials: boolean; grade_codes: string[]; zones: string[];
+    pickup_days: number[]; rates: Record<string, number>; show_phone: boolean; phone: string | null; note: string | null; updated_at: string;
+  } | null;
+}
+
 export type OutboxOp = 'upsert_customer' | 'sync_ledger_entry' | 'record_payment' | 'upsert_storefront';
 
 export interface OutboxItem {
@@ -386,6 +402,65 @@ export class LedgerRepo {
         show_phone: sf.showPhone, phone: sf.phone, note: sf.note,
       });
     });
+  }
+
+  /**
+   * Adds records downloaded from the server (public.my_ledger_download) that this device does not have.
+   * Never overwrites a local row: anything already here, including unsent changes, wins. Rows arrive oldest
+   * version first, so a correction always finds the entry it replaces.
+   */
+  async importDownload(d: LedgerDownload): Promise<{ customers: number; entries: number; payments: number }> {
+    const count = async () => {
+      const r = await this.db.get<{ c: number; e: number; p: number }>(
+        `SELECT (SELECT COUNT(*) FROM customers) AS c, (SELECT COUNT(*) FROM entries) AS e, (SELECT COUNT(*) FROM payments) AS p`,
+      );
+      return { customers: r?.c ?? 0, entries: r?.e ?? 0, payments: r?.p ?? 0 };
+    };
+    const before = await count();
+    await this.db.transaction(async () => {
+      for (const c of d.customers) {
+        await this.db.run(
+          `INSERT OR IGNORE INTO customers (id, name, phone, kind, notes, sync_state, created_at, updated_at) VALUES (?,?,?,?,?, 'synced', ?, ?)`,
+          [c.id, c.name, c.phone, c.kind, c.notes, c.created_at, c.updated_at],
+        );
+      }
+      for (const e of d.entries) {
+        await this.db.run(
+          `INSERT OR IGNORE INTO entries (id, org_id, direction, customer_id, counterparty_name, counterparty_phone, grade_code,
+             weight_tenths, rate_paise, deductions, payment_mode, paid_paise, payment_ref, channel, occurred_at, due_date,
+             notes, version, supersedes_id, voided, receipt_token, receipt_status, sample, sync_state, created_at)
+           SELECT ?, NULL, ?, (SELECT id FROM customers WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                  (SELECT id FROM entries WHERE id = ?), ?, ?, ?, ?, 'synced', ?`,
+          [
+            e.id, e.direction, e.customer_id, e.counterparty_name, e.counterparty_phone, e.grade_code, e.weight_tenths, e.rate_paise,
+            JSON.stringify(e.deductions), e.payment_mode, e.paid_paise, e.payment_ref, e.channel, e.occurred_at, e.due_date, e.notes,
+            e.version, e.supersedes_id, e.voided ? 1 : 0, e.receipt_token, e.receipt_status, e.sample ? 1 : 0, e.created_at,
+          ],
+        );
+      }
+      for (const p of d.payments) {
+        await this.db.run(
+          `INSERT OR IGNORE INTO payments (id, entry_id, amount_paise, mode, ref, paid_at, sync_state, created_at)
+           SELECT ?, ?, ?, ?, ?, ?, 'synced', ? WHERE EXISTS (SELECT 1 FROM entries WHERE id = ?)`,
+          [p.id, p.entry_id, p.amount_paise, p.mode, p.ref, p.paid_at, p.created_at, p.entry_id],
+        );
+      }
+      const sf = d.storefront;
+      if (sf) {
+        await this.db.run(
+          `INSERT INTO storefront (id, slug, published, display_name, show_materials, grade_codes, zones, pickup_days, show_rates, rates,
+             show_phone, phone, note, sync_state, updated_at)
+           SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?, 'synced', ? WHERE NOT EXISTS (SELECT 1 FROM storefront)`,
+          [
+            sf.id, sf.slug, sf.published ? 1 : 0, sf.display_name, sf.show_materials ? 1 : 0, JSON.stringify(sf.grade_codes),
+            JSON.stringify(sf.zones), JSON.stringify(sf.pickup_days), Object.keys(sf.rates).length > 0 ? 1 : 0, JSON.stringify(sf.rates),
+            sf.show_phone ? 1 : 0, sf.phone, sf.note, sf.updated_at,
+          ],
+        );
+      }
+    });
+    const after = await count();
+    return { customers: after.customers - before.customers, entries: after.entries - before.entries, payments: after.payments - before.payments };
   }
 
   async wipe(): Promise<void> {

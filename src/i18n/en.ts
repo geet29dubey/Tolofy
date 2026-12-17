@@ -131,6 +131,10 @@ export const en = {
     glass_mixed: 'Glass, mixed',
   },
   settings: {
+    downloadRecords: 'Download my records from Tolofy',
+    downloaded: 'Added {{customers}} customers, {{entries}} entries and {{payments}} payments to this phone.',
+    downloadNone: 'Everything is already on this phone.',
+    downloadFailed: 'Could not download your records ({{reason}}).',
     title: 'Settings',
     language: 'Language',
     theme: 'Appearance',

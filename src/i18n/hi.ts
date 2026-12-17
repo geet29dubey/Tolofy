@@ -134,6 +134,10 @@ export const hi: Resources = {
     glass_mixed: 'कांच, मिक्स',
   },
   settings: {
+    downloadRecords: 'Tolofy से मेरे रिकॉर्ड डाउनलोड करें', // i18n-review
+    downloaded: 'इस फ़ोन में {{customers}} ग्राहक, {{entries}} एंट्री और {{payments}} भुगतान जोड़े गए।', // i18n-review
+    downloadNone: 'सब कुछ पहले से इस फ़ोन में है।', // i18n-review
+    downloadFailed: 'आपके रिकॉर्ड डाउनलोड नहीं हो पाए ({{reason}})।', // i18n-review
     title: 'सेटिंग',
     language: 'भाषा',
     theme: 'रंग-रूप',

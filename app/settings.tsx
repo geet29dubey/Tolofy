@@ -11,7 +11,7 @@ import { getAuthService } from '@/features/auth/authService';
 import { useIsStaff } from '@/features/admin/api';
 import { getLocalDb } from '@/db';
 import { loadSampleData } from '@/db/sample';
-import { LEDGER_KEY } from '@/features/ledger/hooks';
+import { LEDGER_KEY, useDownloadLedger } from '@/features/ledger/hooks';
 import { config } from '@/lib/config';
 import { useSessionStore } from '@/stores/session';
 import { useSettingsStore, type ThemeMode } from '@/stores/settings';
@@ -27,6 +27,12 @@ export default function SettingsScreen() {
   const { consents, setConsents, signOut, accountType } = useSessionStore();
   const qc = useQueryClient();
   const staff = useIsStaff();
+  const download = useDownloadLedger();
+  const downloadRecords = () =>
+    download.mutate(undefined, {
+      onSuccess: (r) => notify(r && r.customers + r.entries + r.payments > 0 ? t('settings.downloaded', r) : t('settings.downloadNone')),
+      onError: (e) => notify(t('settings.downloadFailed', { reason: e.message })),
+    });
 
   const loadSample = async () => {
     const { repo } = await getLocalDb();
@@ -133,6 +139,10 @@ export default function SettingsScreen() {
         <Button icon="shield-checkmark-outline" label={t('admin.open')} onPress={() => router.push('/admin')} testID="open-admin" />
       ) : null}
       <Button variant="secondary" icon="notifications-outline" label={t('settings.notifications')} onPress={() => router.push('/notifications')} testID="open-notifications" />
+      {getSupabase() && accountType !== 'household' ? (
+        <Button variant="secondary" icon="cloud-download-outline" label={t('settings.downloadRecords')} loading={download.isPending}
+          onPress={downloadRecords} testID="download-records" />
+      ) : null}
       <Button variant="secondary" icon="download" label={t('settings.export')} onPress={() => router.push('/export')} testID="open-export" />
       <Button variant="danger" label={t('settings.delete')} accessibilityHint={t('settings.deleteNote')} onPress={requestDeletion} testID="request-delete" />
       {__DEV__ || config.devAuth ? (
